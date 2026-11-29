@@ -259,15 +259,23 @@ const SFL_BUILTIN = [
   { name: 'ikyyxd', url: 'https://api.ikyyxd.my.id/tools/skiplink/sfl?url={u}', method: 'GET', headers: {} },
   { name: 'xenox2', url: 'https://bypass-url-omega.vercel.app/api?url={u}', method: 'GET', headers: {} },
 ];
-function sflEngines(env) {
-  const list = env.SFL_BUILTIN === '0' ? [] : SFL_BUILTIN.slice();
+function sflFromEnv(env, pre, tag) {
+  const list = [];
   for (let i = 1; i <= 6; i++) {
-    const url = env['SFL_API' + i + '_URL'];
+    const url = env[pre + i + '_URL'];
     if (!url) continue;
-    let headers = {}; try { headers = JSON.parse(env['SFL_API' + i + '_HEADERS'] || '{}'); } catch (e) {}
-    list.push({ name: 'api' + i, url, method: String(env['SFL_API' + i + '_METHOD'] || 'GET').toUpperCase(), headers, body: env['SFL_API' + i + '_BODY'] || '{"url":"{raw}"}' });
+    let headers = {}; try { headers = JSON.parse(env[pre + i + '_HEADERS'] || '{}'); } catch (e) {}
+    list.push({ name: tag + i, url, method: String(env[pre + i + '_METHOD'] || 'GET').toUpperCase(), headers, body: env[pre + i + '_BODY'] || '{"url":"{raw}"}' });
   }
   return list;
+}
+function sflEngines(env) {
+  return (env.SFL_BUILTIN === '0' ? [] : SFL_BUILTIN.slice()).concat(sflFromEnv(env, 'SFL_API', 'api'));
+}
+// API CADANGAN: baru dijalankan kalau semua mesin utama gagal, atau setelah SFL_BK_DELAY_MS (default 7000) kalau mesin utama belum ada hasil.
+// Bawaan: percobaan ulang mesin 'native' dengan sesi baru. Tambah API cadangan lewat env SFL_BK1_URL ... SFL_BK6_URL (format sama seperti SFL_APIn_*: _URL, _METHOD, _HEADERS, _BODY).
+function sflBackups(env) {
+  return (env.SFL_BUILTIN === '0' ? [] : [{ name: 'native-ulang', native: true }]).concat(sflFromEnv(env, 'SFL_BK', 'cadangan'));
 }
 // Ambil tautan tujuan dari JSON apa pun: abaikan link sfl.gl & host API itu sendiri, utamakan MediaFire dan key bernama bypassed/destination/dst.
 function sflPick(data, apiHost) {
@@ -376,14 +384,22 @@ async function sflRun(e, raw, signal) {
 async function sflHandle(raw, env, send) {
   let host = ''; try { host = new URL(raw).hostname.toLowerCase(); } catch (e) {}
   if (!SFL_HOST.test(host)) return send(400, { ok: false, error: 'Tautan harus dari sfl.gl.' });
-  const engs = sflEngines(env);
-  if (!engs.length) return send(500, { ok: false, error: 'Layanan lagi down, coba lagi nanti ya.' });
+  const engs = sflEngines(env), bks = sflBackups(env);
+  if (!engs.length && !bks.length) return send(500, { ok: false, error: 'Layanan lagi down, coba lagi nanti ya.' });
   const ac = new AbortController(), timer = setTimeout(() => ac.abort(), +env.SFL_TIMEOUT_MS || 55000), errs = [];
+  const task = async e => {
+    try { return { via: e.name, url: await sflRun(e, raw, ac.signal) }; }
+    catch (er) { errs.push(e.name + ': ' + ((er && er.message) || er)); throw er; }
+  };
   try {
-    const hit = await Promise.any(engs.map(async e => {
-      try { return { via: e.name, url: await sflRun(e, raw, ac.signal) }; }
-      catch (er) { errs.push(e.name + ': ' + ((er && er.message) || er)); throw er; }
-    }));
+    const prim = engs.map(task), primDone = Promise.allSettled(prim);
+    const delay = env.SFL_BK_DELAY_MS == null || env.SFL_BK_DELAY_MS === '' ? 7000 : +env.SFL_BK_DELAY_MS;
+    const back = bks.map(async e => {
+      await Promise.race([sflSleep(delay, ac.signal), primDone]);
+      if (ac.signal.aborted) throw new Error('dibatalkan');
+      return task(e);
+    });
+    const hit = await Promise.any(prim.concat(back));
     ac.abort();
     return send(200, { ok: true, url: hit.url, host: new URL(hit.url).hostname, ...(env.DEBUG === '1' ? { via: hit.via, tried: errs } : {}) });
   } catch (e) {
@@ -1227,7 +1243,7 @@ const FEATS = [
   { id: 'teksputihvideo', n: 'Video Background Putih', c: 'jj' }, { id: 'chatwa', n: 'Chat WA', c: 'jj' }, { id: 'chatwa2', n: 'Chat WA 2 Arah', c: 'jj' }, { id: 'chatwaprofil', n: 'Notif WA Profil', c: 'jj' }, { id: 'marno', n: 'Marno Blewah', c: 'jj' },
   { id: 'tiktok', n: 'Download TikTok', c: 'dl' }, { id: 'instagram', n: 'Download Instagram', c: 'dl' }, { id: 'youtube', n: 'YouTube Clip', c: 'dl' },
   { id: 'ttstalk', n: 'TikTok Stalker', c: 'st' }, { id: 'igstalk', n: 'Instagram Stalker', c: 'st' },
-  { id: 'stiker', n: 'Brat Stiker WA', c: 'lain' }, { id: 'sekali', n: 'Lihat Foto 1x Lihat', c: 'lain' }, { id: 'mediafire', n: 'Lewati Link sfl.gl', c: 'lain' }, { id: 'rumus', n: 'Rumus Matematika', c: 'lain' },
+  { id: 'stiker', n: 'Brat Stiker WA', c: 'lain' }, { id: 'sekali', n: 'Lihat Foto 1x Lihat', c: 'lain' }, { id: 'mediafire', n: 'Lewati Link sfl.gl', c: 'lain' }, { id: 'mp4mp3', n: 'MP4 ke MP3', c: 'lain' }, { id: 'rumus', n: 'Rumus Matematika', c: 'lain' },
 ];
 const FEAT_IDS = new Set(FEATS.map(f => f.id));
 const LIMF = FEATS; // fitur yang punya batas harian sendiri-sendiri
