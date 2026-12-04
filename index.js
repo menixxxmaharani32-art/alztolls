@@ -1569,6 +1569,13 @@ app.delete('/admin/api/vipusers/:id', guard, async (req, res) => {
 
 
 // --- Admin: pantau pemakaian fitur, matikan fitur (perbaikan), atur batas harian ---
+// Ringan: hanya daftar fitur + status aktif/perbaikan + nama (tanpa statistik pemakaian), supaya menu Fitur cepat dibuka.
+app.get('/admin/api/featcfg', guard, async (req, res) => {
+  try {
+    const cfg = await getCfg(true);
+    res.json({ ok: true, cfg, feats: FEATS.map(f => ({ id: f.id, c: f.c, n: featName(f.id), n0: f.n, lim: cfg.fl[f.id] != null ? cfg.fl[f.id] : null, off: cfg.off.includes(f.id) })) });
+  } catch (e) { fail(res, e); }
+});
 app.get('/admin/api/usage', guard, async (req, res) => {
   try {
     const cfg = await getCfg(true), s = (await kvGet('stats', null)) || {}, dk = dayKey(), now = Date.now();
