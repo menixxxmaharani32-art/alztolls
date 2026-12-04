@@ -1358,7 +1358,7 @@ const cleanGuide = v => {
 // Catat pemakaian yang BERHASIL: siapa, layanan apa, dan teks/tautan yang dimasukkan (maks 150 entri terakhir).
 async function logAct(f, who, d) {
   if (!FEAT_IDS.has(f)) return;
-  d = String(d == null ? '' : d).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 240);
+  d = String(d == null ? '' : d).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, f === 'lirik' ? 600 : 240);
   const a = await kvGet('acts', null), list = Array.isArray(a) ? a : [];
   list.unshift({ t: Date.now(), f, w: String(who || '?').slice(0, 40), d });
   await kvSet('acts', list.slice(0, 150));
