@@ -1243,7 +1243,7 @@ const FEATS = [
   { id: 'teksputihvideo', n: 'Video Background Putih', c: 'jj' }, { id: 'chatwa', n: 'Chat WA', c: 'jj' }, { id: 'chatwa2', n: 'Chat WA 2 Arah', c: 'jj' }, { id: 'chatwaprofil', n: 'Notif WA Profil', c: 'jj' }, { id: 'marno', n: 'Marno Blewah', c: 'jj' },
   { id: 'tiktok', n: 'Download TikTok', c: 'dl' }, { id: 'instagram', n: 'Download Instagram', c: 'dl' }, { id: 'youtube', n: 'YouTube Clip', c: 'dl' },
   { id: 'ttstalk', n: 'TikTok Stalker', c: 'st' }, { id: 'igstalk', n: 'Instagram Stalker', c: 'st' },
-  { id: 'stiker', n: 'Brat Stiker WA', c: 'lain' }, { id: 'sekali', n: 'Lihat Foto 1x Lihat', c: 'lain' }, { id: 'mediafire', n: 'Lewati Link sfl.gl', c: 'lain' }, { id: 'mp4mp3', n: 'MP4 ke MP3', c: 'lain' }, { id: 'rumus', n: 'Rumus Matematika', c: 'lain' }, { id: 'lirik', n: 'Lirik Lagu', c: 'lain' },
+  { id: 'stiker', n: 'Brat Stiker WA', c: 'lain' }, { id: 'sekali', n: 'Lihat Foto 1x Lihat', c: 'lain' }, { id: 'mediafire', n: 'Lewati Link sfl.gl', c: 'lain' }, { id: 'mp4mp3', n: 'MP4 ke MP3', c: 'lain' }, { id: 'kompres', n: 'Kompres Foto/Video', c: 'lain' }, { id: 'rumus', n: 'Rumus Matematika', c: 'lain' }, { id: 'lirik', n: 'Lirik Lagu', c: 'lain' },
 ];
 const FEAT_IDS = new Set(FEATS.map(f => f.id));
 const LIMF = FEATS; // fitur yang punya batas harian sendiri-sendiri
@@ -1413,10 +1413,10 @@ app.get('/me', async (req, res) => {
 app.post('/use', express.json({ limit: '4kb' }), async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
-    const f = txt(req.body && req.body.f, 30), cfg = await getCfg(), fl = FEATS.find(x => x.id === f);
+    if (studio(req)) return res.json({ ok: true }); // Studio Admin: tidak dihitung, tidak masuk statistik, dan tidak pernah kena batas/validasi
+    const f = txt((req.body && req.body.f) || (req.query && req.query.f), 30), cfg = await getCfg(), fl = FEATS.find(x => x.id === f);
     if (!fl) return res.status(400).json({ ok: false, error: 'Fitur tidak dikenal.' });
-    if (cfg.off.includes(f) && !studio(req)) return res.status(503).json({ ok: false, maint: true, error: 'Fitur ini sedang dalam perbaikan. Coba lagi nanti.' });
-    if (studio(req)) return res.json({ ok: true }); // Studio Admin: tidak dihitung dan tidak masuk statistik
+    if (cfg.off.includes(f)) return res.status(503).json({ ok: false, maint: true, error: 'Fitur ini sedang dalam perbaikan. Coba lagi nanti.' });
     if (fl.c === 'dl' || fl.c === 'st' || fl.id === 'mediafire') return res.json({ ok: true }); // dihitung di /api
     const g = await quota(req, res, f); // akun VIP juga lewat sini supaya pemakaiannya tercatat
     if (g.ok === false) return res.status(429).json({ ok: false, limit: true, feat: f, error: limText(g, f) });
