@@ -1228,7 +1228,7 @@ app.get('/ma/:id', async (req, res) => {
     const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
     if (r && (r[1] || r[2])) {
       const s = r[1] === '' ? Math.max(0, n - +r[2]) : +r[1], e = r[1] === '' || r[2] === '' ? n - 1 : Math.min(+r[2], n - 1);
-      if (s <= e && s < n) { const e2 = Math.min(e, s + 1048576 - 1); res.status(206); res.setHeader('Content-Range', 'bytes ' + s + '-' + e2 + '/' + n); res.setHeader('Content-Length', e2 - s + 1); return res.end(b.subarray(s, e2 + 1)); }
+      if (s <= e && s < n) { const e2 = Math.min(e, s + 3145728 - 1); res.status(206); res.setHeader('Content-Range', 'bytes ' + s + '-' + e2 + '/' + n); res.setHeader('Content-Length', e2 - s + 1); return res.end(b.subarray(s, e2 + 1)); }
       res.status(416); res.setHeader('Content-Range', 'bytes */' + n); return res.end();
     }
     res.setHeader('Content-Length', n); res.end(b);
