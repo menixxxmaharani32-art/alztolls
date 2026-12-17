@@ -24,19 +24,22 @@ async function gatePage() {
   const link = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Halo AlzStore, saya mau beli akses AlzTools.') : '';
   const buy = label => link ? '<a class="btn wa" href="' + link + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A9 9 0 1 1 8 19.3z"/></svg>' + label + '</a>' : '';
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AlzTools</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
-<style>*{box-sizing:border-box}[hidden]{display:none!important}html{background:#0a1c3d}body{margin:0;min-height:100vh;color:#f5fbff;font:500 15px/1.6 Quicksand,system-ui,sans-serif;background:linear-gradient(#0a1c3d,#1b4576 45%,#4a86b8 75%,#a9d4ea) fixed;overflow-x:hidden}
-.sky{position:fixed;inset:0;pointer-events:none}.stars{position:absolute;width:2px;height:2px;border-radius:50%;left:0;top:0;color:#fff;box-shadow:8vw 9vh,22vw 24vh,37vw 6vh,51vw 17vh,66vw 29vh,79vw 8vh,91vw 21vh,13vw 41vh,88vw 44vh,44vw 33vh,59vw 4vh,30vw 14vh;animation:t 3s ease-in-out infinite alternate}@keyframes t{to{opacity:.35}}
-.hill{position:absolute;left:-30%;right:-10%;bottom:-90px;height:190px;border-radius:50%;background:#2d628f}.hill+.hill{left:10%;right:-45%;bottom:-110px;background:#123459}
-.wrap{position:relative;max-width:400px;min-height:100vh;margin:0 auto;padding:28px 26px 90px;display:flex;flex-direction:column;justify-content:center;text-align:center}
-.moon{width:112px;height:112px;margin:0 auto 26px;border-radius:50%;box-shadow:inset -26px 14px 0 #eaf6ff;transform:rotate(-12deg);filter:drop-shadow(0 0 22px #a9d8ff88)}
-h1,h2{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;margin:0}h1{font-size:62px;line-height:1.1}h2{font-size:40px}p{margin:8px 0 26px;color:#e0f0fb}
-.btn{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;margin-top:12px;padding:15px;border:1px solid transparent;border-radius:99px;font:700 15px Quicksand,system-ui,sans-serif;text-decoration:none;cursor:pointer}
-.wa,.blue{background:#eef8ff;color:#12365f;box-shadow:0 8px 26px #0a1c3d55}.ghost{border-color:#ffffff66;color:#fff;background:#ffffff14}
-.back{display:block;text-align:left;margin-bottom:16px;color:#fff;text-decoration:none}
-.card{background:#ffffff1a;border:1px solid #ffffff38;border-radius:30px;padding:28px 22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}label{display:block;text-align:left;margin:14px 6px 5px}input{width:100%;padding:13px 18px;border-radius:99px;border:1px solid #ffffff40;background:#0a1c3d66;color:inherit;font:inherit;font-size:16px}:focus-visible{outline:2px solid #eaf6ff;outline-offset:3px}.card .btn{margin-top:22px}
-#c{margin-top:18px}#m,#ce{color:#ffe3e3;margin:10px 0 0}.help{margin:26px 0 0}@media(prefers-reduced-motion:reduce){.stars{animation:none}}</style></head><body><div class="sky" aria-hidden="true"><i class="stars"></i><i class="hill"></i><i class="hill"></i></div><div class="wrap">
-<section id="home"><div class="moon" aria-hidden="true"></div><h1>AlzTools</h1><p>Ruang kecil buat karya-karyamu.</p>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}[hidden]{display:none!important}html{background:#050b1f}body{margin:0;min-height:100vh;color:#fff;font:400 15px/1.6 Outfit,system-ui,sans-serif;background:linear-gradient(160deg,#050b1f,#0b1b45 55%,#071330) fixed;overflow-x:hidden}
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none}.bg i{position:absolute;border-radius:50%;filter:blur(18px);animation:drift 14s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:270px;height:270px;left:calc(50% - 250px);top:6%;background:linear-gradient(135deg,#2f6bff,#1b2f9e)}
+.bg i:nth-child(2){width:230px;height:230px;left:calc(50% + 40px);top:34%;background:linear-gradient(135deg,#38c6f4,#1d4ed8);animation-delay:-5s}
+.bg i:nth-child(3){width:300px;height:300px;left:calc(50% - 190px);bottom:-70px;background:linear-gradient(135deg,#4f46e5,#0e7490);animation-delay:-9s}
+@keyframes drift{to{transform:translate(34px,-42px) scale(1.08)}}
+.wrap{position:relative;max-width:400px;min-height:100vh;margin:0 auto;padding:32px 22px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.card{background:linear-gradient(145deg,#8fb8ff24,#8fb8ff08);border:1px solid #a9c8ff33;border-top-color:#cfe0ff80;border-radius:32px;padding:34px 24px;box-shadow:0 24px 60px #01040f66,inset 0 1px 0 #ffffff33;backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%)}
+.gem{width:84px;height:84px;margin:0 auto 22px;border-radius:26px;transform:rotate(-10deg);background:linear-gradient(135deg,#ffffff80,#ffffff14);border:1px solid #ffffff80;box-shadow:14px 14px 0 -2px #ffffff1f,0 16px 30px #01040f55}
+h1,h2{font-family:Gloock,Georgia,serif;font-weight:400;margin:0}h1{font-size:48px;line-height:1.15}h2{font-size:34px}p{margin:8px 0 24px;color:#c4d4f5}
+.btn{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;margin-top:12px;padding:14px;border:1px solid transparent;border-radius:18px;font:600 15px Outfit,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.wa,.blue{background:#fffffff0;color:#0b1b45;box-shadow:0 8px 24px #01040f44}.ghost{border-color:#ffffff66;color:#fff;background:#ffffff14}
+.back{display:block;text-align:left;margin:0 4px 16px;color:#fff;text-decoration:none}label{display:block;text-align:left;margin:14px 6px 5px}input{width:100%;padding:13px 16px;border-radius:16px;border:1px solid #ffffff4d;background:#030a1f80;color:inherit;font:inherit;font-size:16px}:focus-visible{outline:2px solid #fff;outline-offset:3px}.card .btn{margin-top:14px}
+#c{margin-top:18px}#m,#ce{color:#ffd9de;margin:10px 0 0}.help{margin:26px 0 0}@media(prefers-reduced-motion:reduce){.bg i{animation:none}}</style></head><body><div class="bg" aria-hidden="true"><i></i><i></i><i></i></div><div class="wrap">
+<section id="home" class="card"><div class="gem" aria-hidden="true"></div><h1>AlzTools</h1><p>Ruang kecil buat karya-karyamu.</p>
 ${buy('Beli akses')}
 <a class="btn ghost" href="#masuk">Sudah punya akun</a>
 </section>
