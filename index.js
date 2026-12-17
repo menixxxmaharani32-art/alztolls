@@ -20,15 +20,46 @@ app.use(async (req, res, next) => {
 const getCap = async () => { const c = (await kvGet('captcha', null)) || {}; return { site: c.site || '', secret: c.secret ? decPw(c.secret) : '' }; };
 async function gatePage() {
   const [cfg, cap] = await Promise.all([getCfg(), getCap()]);
-  const wa = String(cfg.wa || '').replace(/\D/g, ''), on = cap.site && cap.secret;
-  const who = wa ? '<a href="https://wa.me/' + wa + '" target="_blank" rel="noopener">+' + wa + '</a>' : '';
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AlzTools - Masuk</title>
-${on ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''}
-<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#0a1226;color:#e8eefc;font:15px/1.5 system-ui,sans-serif}main{width:100%;max-width:360px}h1{margin:0 0 6px}p{margin:0 0 18px;color:#aebbd8}a{color:#7db2ff;font-weight:700}label{display:block;margin:12px 0 4px}input{width:100%;padding:12px;border-radius:10px;border:1px solid #2b3c66;background:#111d3a;color:inherit;font-size:16px}button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;font-size:15px}.cf-turnstile{margin-top:14px}#m{color:#ff9b9b;margin-top:12px}</style></head><body><main>
-<h1>AlzTools</h1><p>Hubungi AlzStore ${who} untuk menikmati semua fiturnya.</p>
-<form id="f"><label for="u">Username</label><input id="u" autocomplete="username" required><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
-${on ? '<div class="cf-turnstile" data-sitekey="' + hesc(cap.site) + '" data-theme="dark" data-size="flexible"></div>' : ''}<button>Masuk</button><p id="m" role="alert"></p></form></main>
-<script>var f=document.getElementById('f'),m=document.getElementById('m');f.onsubmit=async function(e){e.preventDefault();var b=f.querySelector('button'),t=f.querySelector('[name=cf-turnstile-response]');b.disabled=true;m.textContent='';try{var r=await fetch('/masuk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({u:document.getElementById('u').value,p:document.getElementById('pw').value,t:t?t.value:''})}),d=await r.json();if(d.ok){location.href='/';return}m.textContent=d.error||'Gagal masuk'}catch(x){m.textContent='Koneksi bermasalah, coba lagi.'}b.disabled=false;if(window.turnstile)turnstile.reset()}</script></body></html>`;
+  const wa = String(cfg.wa || '').replace(/\D/g, ''), on = !!(cap.site && cap.secret);
+  const link = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Halo AlzStore, saya mau beli akses AlzTools.') : '';
+  const buy = label => link ? '<a class="btn wa" href="' + link + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A9 9 0 1 1 8 19.3z"/></svg>' + label + '</a>' : '';
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AlzTools</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100vh;background:#0a1226 radial-gradient(90% 50% at 50% 0,#1b3170,transparent) no-repeat;color:#eef3ff;font:15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:22px 20px 40px}header{display:flex;justify-content:space-between;align-items:center}.logo{font:800 22px "Bricolage Grotesque",system-ui,sans-serif}
+h1{font:800 40px/1.05 "Bricolage Grotesque",system-ui,sans-serif;margin:34px 0 12px;letter-spacing:-.02em}h2{font:800 24px "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 4px}p{color:#b4c1e0;margin:0 0 18px}
+.show{position:relative;height:200px;margin:26px 0}.show div{position:absolute;box-shadow:0 14px 30px #0007;font-weight:700}
+.s1{left:4px;top:8px;width:140px;height:140px;background:#8ace00;color:#111;padding:14px;font-size:28px!important;line-height:1.1;transform:rotate(-7deg);border-radius:14px}
+.s2{right:2px;top:0;width:180px;background:#fff;color:#111;padding:18px;border-radius:14px;transform:rotate(5deg);font-size:19px}
+.s3{left:70px;right:8px;bottom:0;background:#142552;border:1px solid #39559c;border-radius:16px;padding:14px 16px}.s3 i{display:block;height:6px;margin-top:10px;border-radius:6px;background:linear-gradient(90deg,#62a0ff 60%,#33488a 60%)}
+ul{list-style:none;padding:0;margin:0 0 24px}li{padding:12px 0;border-bottom:1px solid #243563}li b{display:block}li span{color:#9fb0d6;font-size:13px}
+.btn{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;margin-top:12px;padding:14px;border:1px solid transparent;border-radius:14px;font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.wa{background:#25d366;color:#06301a}.blue{background:#2f6bff;color:#fff}.ghost{background:none;border-color:#3b5292;color:#eef3ff}
+.back{display:inline-block;margin:28px 0 14px;color:#8fbaff;text-decoration:none;font-weight:600}
+.card{background:#111d3fcc;border:1px solid #2a3c70;border-radius:20px;padding:22px}label{display:block;margin:12px 0 4px;font-weight:600}input{width:100%;padding:13px;border-radius:12px;border:1px solid #334a82;background:#0c1631;color:inherit;font-size:16px}:focus-visible{outline:3px solid #8fbaff;outline-offset:2px}
+#c{margin-top:16px}#m,#ce{color:#ffabab;margin:10px 0 0}.help{text-align:center;margin:22px 0 0}</style></head><body><div class="wrap">
+<header><span class="logo">AlzTools</span></header>
+<section id="home">
+<h1>Bikin stiker, meme, dan video lirik dari HP</h1><p>Ketik teksnya, unduh hasilnya. Akses dibuka lewat akun dari AlzStore.</p>
+<div class="show" aria-hidden="true"><div class="s1">brat<br>stiker</div><div class="s2">teks<br>background putih</div><div class="s3">Lirik lagu jadi video<i></i></div></div>
+<ul><li><b>Gambar dan stiker</b><span>Brat stiker WA, teks background putih, Ustad Meme</span></li><li><b>Video teks</b><span>Lirik lagu dan video background putih</span></li><li><b>Konversi audio</b><span>Ubah MP4 ke MP3</span></li></ul>
+${buy('Beli akses lewat WhatsApp')}
+<a class="btn ghost" href="#masuk">Sudah punya akun? Masuk</a>
+</section>
+<section id="login" hidden>
+<a class="back" href="#">&larr; Kembali</a>
+<form id="f" class="card"><h2>Masuk</h2><p>Pakai akun yang kamu terima dari AlzStore.</p>
+<label for="u">Username</label><input id="u" autocomplete="username" required>
+<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+${on ? '<div id="c"></div><p id="ce" role="alert"></p>' : ''}<button class="btn blue">Masuk</button><p id="m" role="alert"></p></form>
+${link ? '<p class="help">Belum punya akun?</p>' + buy('Chat AlzStore') : ''}
+</section></div>
+<script>var $=function(i){return document.getElementById(i)},f=$('f'),m=$('m'),ON=${on},KEY=${JSON.stringify(on ? cap.site : '').replace(/</g, '\\u003c')},W=null;
+function cap(){if(!ON||W!==null||$('login').hidden||!window.turnstile)return;W=turnstile.render('#c',{sitekey:KEY,theme:'dark',size:'flexible',callback:function(){$('ce').textContent=''},'error-callback':function(code){$('ce').textContent='Captcha gagal dimuat (kode '+code+'). Muat ulang halaman, atau kirim kode ini ke admin.';return true}})}
+function view(){var l=location.hash==='#masuk';$('home').hidden=l;$('login').hidden=!l;scrollTo(0,0);cap()}
+addEventListener('hashchange',view);view();
+f.onsubmit=async function(e){e.preventDefault();var b=f.querySelector('button'),t=f.querySelector('[name=cf-turnstile-response]');b.disabled=true;m.textContent='';try{var r=await fetch('/masuk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({u:$('u').value,p:$('pw').value,t:t?t.value:''})}),d=await r.json();if(d.ok){location.replace('/');return}m.textContent=d.error||'Gagal masuk'}catch(x){m.textContent='Koneksi bermasalah, coba lagi.'}b.disabled=false;if(W!==null)turnstile.reset(W)}</script>
+${on ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=cap" async defer></script>' : ''}</body></html>`;
 }
 app.get('/keluar', (req, res) => { res.append('Set-Cookie', ckPut(req, 'alz_v', '', 0)); res.redirect('/'); });
 app.get('/admin/api/captcha', (req, res, next) => guard(req, res, next), async (req, res) => {
