@@ -5,6 +5,44 @@ const HTML = require('./home');
 // AlzTools backend (Vercel Serverless). Fitur downloader, stalker, YouTube clip dan sfl.gl sudah dihapus.
 const app = express();
 
+// ===== Gerbang akses: situs hanya untuk pemilik akun buatan admin =====
+app.use(async (req, res, next) => {
+  try {
+    const p = req.path.toLowerCase().replace(/\/+$/, '') || '/';
+    if (/^\/vip\//.test(p)) return res.status(404).json({ ok: false, error: 'Fitur sudah dihapus.' });
+    if (p === '/loginadmn' || p === '/admin' || p.startsWith('/admin/') || p === '/masuk' || p === '/keluar') return next();
+    if ((p !== '/' && authed(req)) || await vipOf(req)) return next();
+    res.setHeader('Cache-Control', 'no-store');
+    if (p === '/') return res.type('html').send(await gatePage());
+    res.status(401).json({ ok: false, error: 'Silakan masuk dengan akun dari admin.' });
+  } catch (e) { fail(res, e); }
+});
+const getCap = async () => { const c = (await kvGet('captcha', null)) || {}; return { site: c.site || '', secret: c.secret ? decPw(c.secret) : '' }; };
+async function gatePage() {
+  const [cfg, cap] = await Promise.all([getCfg(), getCap()]);
+  const wa = String(cfg.wa || '').replace(/\D/g, ''), on = cap.site && cap.secret;
+  const who = wa ? '<a href="https://wa.me/' + wa + '" target="_blank" rel="noopener">+' + wa + '</a>' : '';
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AlzTools - Masuk</title>
+${on ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''}
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#0a1226;color:#e8eefc;font:15px/1.5 system-ui,sans-serif}main{width:100%;max-width:360px}h1{margin:0 0 6px}p{margin:0 0 18px;color:#aebbd8}a{color:#7db2ff;font-weight:700}label{display:block;margin:12px 0 4px}input{width:100%;padding:12px;border-radius:10px;border:1px solid #2b3c66;background:#111d3a;color:inherit;font-size:16px}button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;font-size:15px}.cf-turnstile{margin-top:14px}#m{color:#ff9b9b;margin-top:12px}</style></head><body><main>
+<h1>AlzTools</h1><p>Hubungi AlzStore ${who} untuk menikmati semua fiturnya.</p>
+<form id="f"><label for="u">Username</label><input id="u" autocomplete="username" required><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+${on ? '<div class="cf-turnstile" data-sitekey="' + hesc(cap.site) + '" data-theme="dark" data-size="flexible"></div>' : ''}<button>Masuk</button><p id="m" role="alert"></p></form></main>
+<script>var f=document.getElementById('f'),m=document.getElementById('m');f.onsubmit=async function(e){e.preventDefault();var b=f.querySelector('button'),t=f.querySelector('[name=cf-turnstile-response]');b.disabled=true;m.textContent='';try{var r=await fetch('/masuk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({u:document.getElementById('u').value,p:document.getElementById('pw').value,t:t?t.value:''})}),d=await r.json();if(d.ok){location.href='/';return}m.textContent=d.error||'Gagal masuk'}catch(x){m.textContent='Koneksi bermasalah, coba lagi.'}b.disabled=false;if(window.turnstile)turnstile.reset()}</script></body></html>`;
+}
+app.get('/keluar', (req, res) => { res.append('Set-Cookie', ckPut(req, 'alz_v', '', 0)); res.redirect('/'); });
+app.get('/admin/api/captcha', (req, res, next) => guard(req, res, next), async (req, res) => {
+  try { const c = await getCap(); res.json({ ok: true, site: c.site, hasSecret: !!c.secret, persisted: hasDb() }); } catch (e) { fail(res, e); }
+});
+app.put('/admin/api/captcha', (req, res, next) => guard(req, res, next), express.json({ limit: '4kb' }), async (req, res) => {
+  try {
+    const b = req.body || {}, old = await getCap(), site = txt(b.site, 200), secret = site ? (txt(b.secret, 200) || old.secret) : '';
+    if (site && !secret) return res.status(400).json({ ok: false, error: 'Isi juga secret key.' });
+    await kvSet('captcha', { site, secret: secret ? encPw(secret) : '' });
+    res.json({ ok: true, site, hasSecret: !!secret, persisted: hasDb() });
+  } catch (e) { fail(res, e); }
+});
+
 function sniff(b) {
   if (b.length < 12) return null;
   if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
@@ -506,12 +544,17 @@ app.get('/vip/order/:id', async (req, res) => {
   } catch (e) { res.status(500).json({ ok: false }); }
 });
 const VLOGIN = new Map();
-app.post('/vip/login', express.json({ limit: '2kb' }), async (req, res) => {
+app.post('/masuk', express.json({ limit: '2kb' }), async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
     const ip = ipOf(req), rec = VLOGIN.get(ip) || { n: 0, until: 0 };
     if (rec.until > Date.now()) return res.status(429).json({ ok: false, error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' });
     const b = req.body || {}, un = txt(b.u, 30).toLowerCase(), users = await kvGet('vipusers', []);
+    const cap = await getCap();
+    if (cap.site && cap.secret) {
+      const vr = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: new URLSearchParams({ secret: cap.secret, response: String(b.t || ''), remoteip: ip }) });
+      if (!(await vr.json()).success) return res.status(400).json({ ok: false, error: 'Captcha gagal. Coba lagi.' });
+    }
     const u = users.find(x => x.user === un);
     if (!u || !safeEq(decPw(u.pw), String(b.p || ''))) {
       if (++rec.n >= 6) { rec.until = Date.now() + 15 * 60 * 1000; rec.n = 0; }
@@ -520,7 +563,7 @@ app.post('/vip/login', express.json({ limit: '2kb' }), async (req, res) => {
       return res.status(401).json({ ok: false, error: 'Username atau password salah.' });
     }
     VLOGIN.delete(ip);
-    if (u.expiresAt && u.expiresAt <= Date.now()) return res.status(403).json({ ok: false, error: 'Masa VIP akun ini sudah habis.' });
+    if (u.expiresAt && u.expiresAt <= Date.now()) return res.status(403).json({ ok: false, error: 'Masa aktif akun ini sudah habis. Hubungi AlzStore.' });
     if (!u.expiresAt) { u.activatedAt = Date.now(); u.expiresAt = u.activatedAt + u.days * 86400e3; await kvSet('vipusers', users); }
     res.append('Set-Cookie', ckPut(req, 'alz_v', vipTok(u.id, u.expiresAt), Math.max(60, Math.floor((u.expiresAt - Date.now()) / 1000))));
     res.json({ ok: true });
@@ -543,7 +586,7 @@ app.post('/admin/api/orders/:id/:act', guard, jsonBody, async (req, res) => {
       if (o.status !== 'pending') return res.status(400).json({ ok: false, error: 'Pesanan ini sudah diproses.' });
       if (act === 'approve') {
         const users = await kvGet('vipusers', []);
-        let un; do { un = 'vip' + randStr(5, 'abcdefghjkmnpqrstuvwxyz23456789'); } while (users.some(u => u.user === un));
+        let un; do { un = 'alz' + randStr(5, 'abcdefghjkmnpqrstuvwxyz23456789'); } while (users.some(u => u.user === un));
         const pw = randStr(9, 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789');
         const u = { id: rid(), user: un, pw: encPw(pw), planName: o.planName, days: o.days, perm: !!o.perm, createdAt: Date.now(), activatedAt: null, expiresAt: null, orderId: o.id };
         users.unshift(u); await kvSet('vipusers', users);
@@ -567,12 +610,12 @@ app.post('/admin/api/vipusers', guard, jsonBody, async (req, res) => {
     if (un) {
       if (!/^[a-z0-9_.-]{3,30}$/.test(un)) return res.status(400).json({ ok: false, error: 'Username 3-30 karakter: huruf kecil, angka, titik, strip, atau garis bawah.' });
       if (users.some(u => u.user === un)) return res.status(400).json({ ok: false, error: 'Username sudah dipakai.' });
-    } else do { un = 'vip' + randStr(5, 'abcdefghjkmnpqrstuvwxyz23456789'); } while (users.some(u => u.user === un));
+    } else do { un = 'alz' + randStr(5, 'abcdefghjkmnpqrstuvwxyz23456789'); } while (users.some(u => u.user === un));
     let pw = String(b.pass == null ? '' : b.pass).trim();
     if (pw) { if (pw.length < 6 || pw.length > 40 || /[\u0000-\u001f\u007f]/.test(pw)) return res.status(400).json({ ok: false, error: 'Password 6-40 karakter.' }); }
     else pw = randStr(9, 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789');
     const now = Date.now(), start = b.start === true;
-    const u = { id: rid(), user: un, pw: encPw(pw), planName: txt(b.plan, 40) || 'VIP Manual', days, perm, createdAt: now, activatedAt: start ? now : null, expiresAt: start ? now + days * 86400e3 : null, manual: true };
+    const u = { id: rid(), user: un, pw: encPw(pw), planName: txt(b.plan, 40) || 'Akun', days, perm, createdAt: now, activatedAt: start ? now : null, expiresAt: start ? now + days * 86400e3 : null, manual: true };
     users.unshift(u); await kvSet('vipusers', users);
     res.json({ ok: true, ...(await vipData()), created: { user: un, pass: pw } });
   } catch (e) { fail(res, e); }
