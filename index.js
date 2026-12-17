@@ -25,21 +25,23 @@ async function gatePage() {
   const buy = label => link ? '<a class="btn wa" href="' + link + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A9 9 0 1 1 8 19.3z"/></svg>' + label + '</a>' : '';
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AlzTools</title>
 <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
-<style>*{box-sizing:border-box}[hidden]{display:none!important}html{background:#050b1f}body{margin:0;min-height:100vh;color:#fff;font:400 15px/1.6 Outfit,system-ui,sans-serif;background:linear-gradient(160deg,#050b1f,#0b1b45 55%,#071330) fixed;overflow-x:hidden}
-.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none}.bg i{position:absolute;border-radius:50%;filter:blur(18px);animation:drift 14s ease-in-out infinite alternate}
-.bg i:nth-child(1){width:270px;height:270px;left:calc(50% - 250px);top:6%;background:linear-gradient(135deg,#2f6bff,#1b2f9e)}
-.bg i:nth-child(2){width:230px;height:230px;left:calc(50% + 40px);top:34%;background:linear-gradient(135deg,#38c6f4,#1d4ed8);animation-delay:-5s}
-.bg i:nth-child(3){width:300px;height:300px;left:calc(50% - 190px);bottom:-70px;background:linear-gradient(135deg,#4f46e5,#0e7490);animation-delay:-9s}
-@keyframes drift{to{transform:translate(34px,-42px) scale(1.08)}}
+<style>*{box-sizing:border-box}[hidden]{display:none!important}html{background:#050b1f}body{margin:0;min-height:100vh;color:#fff;font:400 15px/1.6 Outfit,system-ui,sans-serif;background:linear-gradient(180deg,#0a1530,#050a18) fixed;overflow-x:hidden}
+.bg{position:fixed;inset:0;pointer-events:none;background:radial-gradient(420px 380px at 50% 18%,#3b6fb855,transparent 70%),radial-gradient(520px 420px at 50% 100%,#1e3a6e66,transparent 70%)}
 .wrap{position:relative;max-width:400px;min-height:100vh;margin:0 auto;padding:32px 22px;display:flex;flex-direction:column;justify-content:center;text-align:center}
-.card{background:linear-gradient(145deg,#8fb8ff24,#8fb8ff08);border:1px solid #a9c8ff33;border-top-color:#cfe0ff80;border-radius:32px;padding:34px 24px;box-shadow:0 24px 60px #01040f66,inset 0 1px 0 #ffffff33;backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%)}
-.gem{width:84px;height:84px;margin:0 auto 22px;border-radius:26px;transform:rotate(-10deg);background:linear-gradient(135deg,#ffffff80,#ffffff14);border:1px solid #ffffff80;box-shadow:14px 14px 0 -2px #ffffff1f,0 16px 30px #01040f55}
-h1,h2{font-family:Gloock,Georgia,serif;font-weight:400;margin:0}h1{font-size:48px;line-height:1.15}h2{font-size:34px}p{margin:8px 0 24px;color:#c4d4f5}
-.btn{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;margin-top:12px;padding:14px;border:1px solid transparent;border-radius:18px;font:600 15px Outfit,system-ui,sans-serif;text-decoration:none;cursor:pointer}
-.wa,.blue{background:#fffffff0;color:#0b1b45;box-shadow:0 8px 24px #01040f44}.ghost{border-color:#ffffff66;color:#fff;background:#ffffff14}
+.card{background:linear-gradient(180deg,#ffffff12,#ffffff06);border:1px solid #ffffff1a;border-top-color:#ffffff33;border-radius:24px;padding:44px 26px 30px;box-shadow:0 30px 70px #00000059;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+h1,h2{font-family:Gloock,Georgia,serif;font-weight:400;margin:0}h1{font-size:44px;line-height:1.2}h2{font-size:34px}p{margin:10px 0 30px;color:#a9b8d6}
+.btn{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;margin-top:12px;padding:14px;border:1px solid transparent;border-radius:14px;font:500 15px Outfit,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.wa,.blue{background:#e6eefc;color:#0a1530}.ghost{border-color:#ffffff24;color:#dbe6fb;background:transparent}
 .back{display:block;text-align:left;margin:0 4px 16px;color:#fff;text-decoration:none}label{display:block;text-align:left;margin:14px 6px 5px}input{width:100%;padding:13px 16px;border-radius:16px;border:1px solid #ffffff4d;background:#030a1f80;color:inherit;font:inherit;font-size:16px}:focus-visible{outline:2px solid #fff;outline-offset:3px}.card .btn{margin-top:14px}
-#c{margin-top:18px}#m,#ce{color:#ffd9de;margin:10px 0 0}.help{margin:26px 0 0}@media(prefers-reduced-motion:reduce){.bg i{animation:none}}</style></head><body><div class="bg" aria-hidden="true"><i></i><i></i><i></i></div><div class="wrap">
-<section id="home" class="card"><div class="gem" aria-hidden="true"></div><h1>AlzTools</h1><p>Ruang kecil buat karya-karyamu.</p>
+#c{margin-top:18px}#m,#ce{color:#ffd9de;margin:10px 0 0}.help{margin:26px 0 0}
+.bg{animation:glow 9s ease-in-out infinite alternate}@keyframes glow{from{opacity:.65;transform:scale(1)}to{opacity:1;transform:scale(1.12)}}
+.card{position:relative;overflow:hidden;animation:up .8s cubic-bezier(.2,.8,.2,1) both}
+.card>*{animation:up .7s cubic-bezier(.2,.8,.2,1) both}.card>:nth-child(2){animation-delay:.1s}.card>:nth-child(3){animation-delay:.18s}.card>:nth-child(n+4){animation-delay:.26s}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+.card::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,transparent,#ffffff12,transparent);transform:translateX(-120%);pointer-events:none;animation:sheen 7s ease-in-out 1s infinite}@keyframes sheen{35%,100%{transform:translateX(340%)}}
+.btn{transition:transform .2s,filter .2s}.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){.bg,.card,.card>*,.card::after{animation:none}}</style></head><body><div class="bg" aria-hidden="true"></div><div class="wrap">
+<section id="home" class="card"><h1>AlzTools</h1><p>Ruang kecil buat karya-karyamu.</p>
 ${buy('Beli akses')}
 <a class="btn ghost" href="#masuk">Sudah punya akun</a>
 </section>
