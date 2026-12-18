@@ -105,6 +105,19 @@ app.get('/intro.mp4', (req, res) => {
   res.setHeader('Content-Length', size);
   res.end(buf);
 });
+// ===== FOTO GAMEPLAY ML V1-V7 (tertanam di gameplay-img.js, dimuat saat dipilih lalu di-cache peramban) =====
+let GP_IMGS = [];
+try { GP_IMGS = require('./gameplay-img'); } catch (e) { console.error('gameplay-img:', e.message); }
+const GP_BUF = [];
+app.get('/gp/:n', (req, res) => {
+  const i = parseInt(req.params.n, 10) - 1;
+  if (!(i >= 0 && i < GP_IMGS.length)) return res.status(404).end();
+  const buf = GP_BUF[i] || (GP_BUF[i] = Buffer.from(GP_IMGS[i], 'base64'));
+  res.setHeader('Content-Type', 'image/jpeg');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.setHeader('Content-Length', buf.length);
+  res.end(buf);
+});
 // ===== Dasbor admin: /loginadmn (masuk) dan /admin (panel). Akun dari variabel Vercel ADMIN_USER dan ADMIN_PASS. =====
 // Data (template meme, harga VIP, metode bayar) disimpan di Supabase kalau SUPABASE_URL dan SUPABASE_SERVICE_KEY diisi (tabel: lihat supabase.sql).
 // Tanpa Supabase, data hanya tersimpan di memori server dan hilang saat server restart (cukup untuk mencoba).
@@ -346,7 +359,7 @@ app.get('/mi/:id', async (req, res) => {
 const LIM_DEF = { jj: 2, lain: 2 }; // bawaan jatah gratis per hari PER KATEGORI, dipakai bersama semua fitur di kategori itu (reset 00:00 WIB), bisa diubah dari dasbor admin
 const FEATS = [
   { id: 'tanyaustaz', n: 'Ustad Meme', c: 'jj' }, { id: 'wmp', n: 'Windows Media Player', c: 'jj' }, { id: 'teksputih', n: 'Foto Background Putih', c: 'jj' },
-  { id: 'teksputihvideo', n: 'Video Background Putih', c: 'jj' }, { id: 'chatwa', n: 'Chat WA', c: 'jj' }, { id: 'chatwa2', n: 'Chat WA 2 Arah', c: 'jj' }, { id: 'chatwaprofil', n: 'Notif WA Profil', c: 'jj' }, { id: 'lobbyml', n: 'Loby ML', c: 'jj' }, { id: 'lobiff', n: 'Loby FF', c: 'jj' },
+  { id: 'teksputihvideo', n: 'Video Background Putih', c: 'jj' }, { id: 'chatwa', n: 'Chat WA', c: 'jj' }, { id: 'chatwa2', n: 'Chat WA 2 Arah', c: 'jj' }, { id: 'chatwaprofil', n: 'Notif WA Profil', c: 'jj' }, { id: 'lobbyml', n: 'Loby ML', c: 'jj' }, { id: 'lobiff', n: 'Loby FF', c: 'jj' }, { id: 'gameplayml', n: 'Gameplay ML', c: 'jj' },
   { id: 'stiker', n: 'Brat Stiker WA', c: 'lain' }, { id: 'mp4mp3', n: 'MP4 ke MP3', c: 'lain' }, { id: 'lirik', n: 'Lirik Lagu', c: 'lain' },
 ];
 const FEAT_IDS = new Set(FEATS.map(f => f.id));
