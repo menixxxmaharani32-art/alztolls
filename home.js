@@ -791,19 +791,17 @@ const CSS = [
   ".wasd{border-radius:12px}",
   ".wasd.me{background:linear-gradient(180deg,#1d6b4d,#144d37);border-color:transparent}",
   ".tp{border-radius:14px}",
-  ".lgg{padding:6px;border-radius:20px;position:relative;background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04),0 8px 24px rgba(0,0,0,.18)}",
-  ".lgb{position:relative;overflow:hidden;cursor:pointer;color:inherit;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .35s ease,background .35s ease,border-color .35s ease;-webkit-tap-highlight-color:transparent}",
-  ".lgb:active{transform:scale(.93)}",
-  "@media(hover:hover){.lgb:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px rgba(0,0,0,.22)}}",
-  ".lgb.on{border-color:rgba(140,185,255,.85);background:linear-gradient(160deg,rgba(125,176,255,.42),rgba(59,130,246,.18));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px rgba(125,176,255,.35),0 6px 20px rgba(59,130,246,.38);animation:lgpop .5s cubic-bezier(.34,1.56,.64,1)}",
-  ".lgb.on::after{content:\"\";position:absolute;top:0;bottom:0;left:-60%;width:50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:lgsheen .8s ease-out;pointer-events:none}",
-  "@keyframes lgpop{0%{transform:scale(.9)}55%{transform:scale(1.06)}100%{transform:scale(1)}}",
-  "@keyframes lgsheen{from{transform:translateX(0) skewX(-18deg)}to{transform:translateX(420%) skewX(-18deg)}}",
-  ".lgsw{animation:lgswap .42s cubic-bezier(.22,1,.36,1)}",
-  "@keyframes lgswap{0%{opacity:.5;transform:scale(.985);filter:blur(4px) saturate(1.3)}100%{opacity:1;transform:none;filter:none}}",
-  ":root[data-theme=light] .lgg{background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.35));border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 8px 22px rgba(29,95,224,.14)}",
-  ":root[data-theme=light] .lgb{border-color:rgba(255,255,255,.95);background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.4));box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(29,95,224,.10)}",
-  ":root[data-theme=light] .lgb.on{border-color:rgba(29,95,224,.6);background:linear-gradient(160deg,rgba(125,176,255,.55),rgba(29,95,224,.22));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 18px rgba(29,95,224,.3)}"
+  ".lgg{padding:6px;border-radius:20px;background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}",
+  ".lgb{position:relative;overflow:hidden;isolation:isolate;cursor:pointer;color:inherit;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.22);transition:border-color .4s ease;-webkit-tap-highlight-color:transparent}",
+  ".lgb::before{content:\"\";position:absolute;inset:0;z-index:-1;border-radius:inherit;opacity:0;transition:opacity .4s ease;background:linear-gradient(160deg,rgba(125,176,255,.46),rgba(59,130,246,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 14px rgba(125,176,255,.3)}",
+  ".lgb.on{border-color:rgba(140,185,255,.85)}",
+  ".lgb.on::before{opacity:1}",
+  ".lgsw{animation:lgswap .3s ease-out}",
+  "@keyframes lgswap{from{opacity:.55}to{opacity:1}}",
+  ":root[data-theme=light] .lgg{background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.35));border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(29,95,224,.1)}",
+  ":root[data-theme=light] .lgb{border-color:rgba(255,255,255,.95);background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.4));box-shadow:inset 0 1px 0 #fff,0 1px 4px rgba(29,95,224,.1)}",
+  ":root[data-theme=light] .lgb.on{border-color:rgba(29,95,224,.6)}",
+  ":root[data-theme=light] .lgb::before{background:linear-gradient(160deg,rgba(125,176,255,.55),rgba(29,95,224,.22));box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}"
 ].join("\n");
 
 // --- Markup ---
