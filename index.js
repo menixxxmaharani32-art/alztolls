@@ -346,7 +346,7 @@ app.get('/mi/:id', async (req, res) => {
 const LIM_DEF = { jj: 2, lain: 2 }; // bawaan jatah gratis per hari PER KATEGORI, dipakai bersama semua fitur di kategori itu (reset 00:00 WIB), bisa diubah dari dasbor admin
 const FEATS = [
   { id: 'tanyaustaz', n: 'Ustad Meme', c: 'jj' }, { id: 'wmp', n: 'Windows Media Player', c: 'jj' }, { id: 'teksputih', n: 'Foto Background Putih', c: 'jj' },
-  { id: 'teksputihvideo', n: 'Video Background Putih', c: 'jj' }, { id: 'chatwa', n: 'Chat WA', c: 'jj' }, { id: 'chatwa2', n: 'Chat WA 2 Arah', c: 'jj' }, { id: 'chatwaprofil', n: 'Notif WA Profil', c: 'jj' }, { id: 'lobbyml', n: 'Loby ML', c: 'jj' },
+  { id: 'teksputihvideo', n: 'Video Background Putih', c: 'jj' }, { id: 'chatwa', n: 'Chat WA', c: 'jj' }, { id: 'chatwa2', n: 'Chat WA 2 Arah', c: 'jj' }, { id: 'chatwaprofil', n: 'Notif WA Profil', c: 'jj' }, { id: 'lobbyml', n: 'Loby ML', c: 'jj' }, { id: 'lobiff', n: 'Loby FF', c: 'jj' },
   { id: 'stiker', n: 'Brat Stiker WA', c: 'lain' }, { id: 'mp4mp3', n: 'MP4 ke MP3', c: 'lain' }, { id: 'lirik', n: 'Lirik Lagu', c: 'lain' },
 ];
 const FEAT_IDS = new Set(FEATS.map(f => f.id));
