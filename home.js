@@ -817,7 +817,21 @@ const CSS = [
   ":root[data-theme=light] .card small{color:var(--mut)}",
   ":root[data-theme=light] .card em{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(200,222,255,.7));border-color:rgba(29,95,224,.25);color:var(--ac)}",
   ":root[data-theme=light] .card.mt em{background:rgba(255,236,190,.85);border-color:rgba(190,130,20,.4);color:#8a5a0a}",
-  ":root[data-theme=light] .search{background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(225,238,255,.85));border-color:#fff;box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(29,95,224,.14),0 4px 12px rgba(29,95,224,.16)}"
+  ":root[data-theme=light] .search{background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(225,238,255,.85));border-color:#fff;box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(29,95,224,.14),0 4px 12px rgba(29,95,224,.16)}",
+  "/* ===== v10: kaca mode GELAP jadi biru tua tembus pandang (bukan putih pucat); mode cerah tidak diubah ===== */",
+  ":root[data-theme=dark]{--gl:rgba(96,140,225,.07);--gl2:rgba(110,155,235,.15);--glb:rgba(140,175,240,.26);--gs:0 8px 22px rgba(2,8,24,.4)}",
+  ":root[data-theme=dark] .card{background:linear-gradient(165deg,rgba(120,165,240,.2) 0,rgba(54,92,190,.1) 55%,rgba(20,40,96,.3) 100%);border:1px solid rgba(140,175,240,.3);box-shadow:inset 0 1px 0 rgba(190,215,255,.3),inset 0 -10px 18px rgba(6,14,40,.3),0 8px 22px rgba(2,8,24,.45)}",
+  ":root[data-theme=dark] .card:hover{border-color:rgba(160,195,255,.55)}",
+  ":root[data-theme=dark] .card>.ic:first-child{background:linear-gradient(160deg,rgba(125,176,255,.42),rgba(60,105,210,.16));box-shadow:inset 0 1px 0 rgba(200,222,255,.4);color:#dbe8ff}",
+  ":root[data-theme=dark] .card small{color:var(--mut)}",
+  ":root[data-theme=dark] .card em{background:rgba(74,128,222,.22);border-color:rgba(140,175,240,.4);color:#cfe0ff}",
+  ":root[data-theme=dark] .card.mt em{background:rgba(214,164,70,.16);border-color:rgba(214,164,70,.4);color:#f2c777}",
+  ":root[data-theme=dark] .search{background:linear-gradient(180deg,rgba(120,165,240,.18),rgba(30,55,120,.22));border:1px solid rgba(140,175,240,.32);box-shadow:inset 0 1px 0 rgba(190,215,255,.28),0 4px 14px rgba(2,8,24,.35)}",
+  "/* tombol pilih mode/versi (Loby ML, Loby FF, dll) di mode gelap */",
+  ":root[data-theme=dark] .lgg{background:linear-gradient(135deg,rgba(60,100,200,.22),rgba(16,34,84,.4));border:1px solid rgba(140,175,240,.28);box-shadow:inset 0 1px 0 rgba(190,215,255,.22),0 4px 14px rgba(2,8,24,.35)}",
+  ":root[data-theme=dark] .lgb{color:var(--tx);border-color:rgba(140,175,240,.3);background:linear-gradient(180deg,rgba(130,172,245,.2) 0,rgba(60,100,200,.1) 55%,rgba(20,40,96,.24) 100%);box-shadow:inset 0 1px 0 rgba(190,215,255,.3),inset 0 -6px 10px rgba(6,14,40,.25)}",
+  ":root[data-theme=dark] .lgb.on{border-color:rgba(170,200,255,.8);color:#fff!important}",
+  ":root[data-theme=dark] .lgb::before{background:linear-gradient(180deg,rgba(100,150,245,.85),rgba(44,88,192,.95));box-shadow:inset 0 1px 0 rgba(210,228,255,.55),inset 0 0 14px rgba(120,170,255,.3)}"
 ].join("\n");
 
 // --- Markup ---
@@ -843,7 +857,7 @@ const BODY = [
   "document.getElementById('vrp').onclick=function(e){e.stopPropagation();rp()};",
   "h.onclick=function(){if(v.paused||v.ended)rp()}})()</script>",
   "<div class=\"hero\">",
-  "<label class=\"search\" for=\"q\"><svg class=\"ic\" viewBox=\"0 0 24 24\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input id=\"q\" placeholder=\"Cari alat, misalnya stiker\" autocomplete=\"off\"></label>",
+  "<label class=\"search\" for=\"q\"><svg class=\"ic\" viewBox=\"0 0 24 24\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input id=\"q\" placeholder=\"Cari alat\" autocomplete=\"off\"></label>",
   "</div>",
   "<div id=\"grid\"></div>",
   "</section>",
