@@ -17,10 +17,10 @@ app.use(async (req, res, next) => {
     res.status(401).json({ ok: false, error: 'Silakan masuk dengan akun dari admin.' });
   } catch (e) { fail(res, e); }
 });
-const getCap = async () => { const c = (await kvGet('captcha', null)) || {}; return { site: c.site || '', secret: c.secret ? decPw(c.secret) : '' }; };
+const getCap = async () => { const c = (await kvGet('captcha', null)) || {}; return { site: c.site || '', secret: c.secret ? decPw(c.secret) : '', off: !!c.off }; };
 async function gatePage() {
   const [cfg, cap] = await Promise.all([getCfg(), getCap()]);
-  const wa = String(cfg.wa || '').replace(/\D/g, ''), on = !!(cap.site && cap.secret);
+  const wa = String(cfg.wa || '').replace(/\D/g, ''), on = !!(cap.site && cap.secret && !cap.off);
   const link = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Halo AlzStore, saya mau beli akses AlzTools.') : '';
   const buy = label => link ? '<a class="btn wa" href="' + link + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A9 9 0 1 1 8 19.3z"/></svg>' + label + '</a>' : '';
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AlzTools</title>
@@ -62,14 +62,20 @@ ${on ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?rende
 }
 app.get('/keluar', (req, res) => { res.append('Set-Cookie', ckPut(req, 'alz_v', '', 0)); res.redirect('/'); });
 app.get('/admin/api/captcha', (req, res, next) => guard(req, res, next), async (req, res) => {
-  try { const c = await getCap(); res.json({ ok: true, site: c.site, hasSecret: !!c.secret, persisted: hasDb() }); } catch (e) { fail(res, e); }
+  try { const c = await getCap(); res.json({ ok: true, site: c.site, hasSecret: !!c.secret, off: c.off, persisted: hasDb() }); } catch (e) { fail(res, e); }
 });
 app.put('/admin/api/captcha', (req, res, next) => guard(req, res, next), express.json({ limit: '4kb' }), async (req, res) => {
   try {
-    const b = req.body || {}, old = await getCap(), site = txt(b.site, 200), secret = site ? (txt(b.secret, 200) || old.secret) : '';
+    const b = req.body || {}, old = await getCap();
+    // tombol aktifkan/matikan: key tetap tersimpan
+    if (typeof b.on === 'boolean') {
+      await kvSet('captcha', { site: old.site, secret: old.secret ? encPw(old.secret) : '', off: !b.on });
+      return res.json({ ok: true, site: old.site, hasSecret: !!old.secret, off: !b.on, persisted: hasDb() });
+    }
+    const site = txt(b.site, 200), secret = site ? (txt(b.secret, 200) || old.secret) : '';
     if (site && !secret) return res.status(400).json({ ok: false, error: 'Isi juga secret key.' });
-    await kvSet('captcha', { site, secret: secret ? encPw(secret) : '' });
-    res.json({ ok: true, site, hasSecret: !!secret, persisted: hasDb() });
+    await kvSet('captcha', { site, secret: secret ? encPw(secret) : '', off: old.off });
+    res.json({ ok: true, site, hasSecret: !!secret, off: old.off, persisted: hasDb() });
   } catch (e) { fail(res, e); }
 });
 
@@ -574,7 +580,7 @@ app.post('/masuk', express.json({ limit: '2kb' }), async (req, res) => {
     if (rec.until > Date.now()) return res.status(429).json({ ok: false, error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' });
     const b = req.body || {}, un = txt(b.u, 30).toLowerCase(), users = await kvGet('vipusers', []);
     const cap = await getCap();
-    if (cap.site && cap.secret) {
+    if (cap.site && cap.secret && !cap.off) {
       const vr = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: new URLSearchParams({ secret: cap.secret, response: String(b.t || ''), remoteip: ip }) });
       if (!(await vr.json()).success) return res.status(400).json({ ok: false, error: 'Captcha gagal. Coba lagi.' });
     }
