@@ -373,7 +373,7 @@ const LIM_DEF = { jj: 2, lain: 2 }; // bawaan jatah gratis per hari PER KATEGORI
 const FEATS = [
   { id: 'tanyaustaz', n: 'Ustad Meme', c: 'jj' }, { id: 'wmp', n: 'Windows Media Player', c: 'jj' }, { id: 'teksputih', n: 'Foto Background Putih', c: 'jj' },
   { id: 'teksputihvideo', n: 'Video Background Putih', c: 'jj' }, { id: 'chatwa', n: 'Fake Chat WA', c: 'jj' }, { id: 'chatwa2', n: 'Fake Chat WA V2', c: 'jj' }, { id: 'chatwaprofil', n: 'Fake Notif WA', c: 'jj' }, { id: 'lobbyml', n: 'Fake Loby ML', c: 'jj' }, { id: 'lobiff', n: 'Fake Loby FF', c: 'jj' }, { id: 'gameplayml', n: 'Fake Gameplay ML', c: 'jj' },
-  { id: 'stiker', n: 'Brat Stiker WA', c: 'lain' }, { id: 'mp4mp3', n: 'MP4 ke MP3', c: 'lain' }, { id: 'lirik', n: 'Lirik Lagu Tema Coding', c: 'lain' },
+  { id: 'stiker', n: 'Brat Stiker WA', c: 'lain' }, { id: 'mp4mp3', n: 'MP4 ke MP3', c: 'lain' }, { id: 'lirik', n: 'Lirik Lagu Tema Coding', c: 'lain' }, { id: 'tts', n: 'Teks ke Suara', c: 'lain' },
 ];
 const FEAT_IDS = new Set(FEATS.map(f => f.id));
 const LIMF = FEATS; // fitur yang punya batas harian sendiri-sendiri
@@ -436,7 +436,7 @@ async function vipOf(req) {
   const exp = +t[1];
   if (!(exp > Date.now()) || !safeEq(t[2], sign('vip:' + t[0] + ':' + exp))) return null;
   const u = (await kvGet('vipusers', [])).find(x => x.id === t[0]);
-  return u && u.expiresAt && u.expiresAt > Date.now() ? u : null;
+  return u && u.expiresAt && u.expiresAt > Date.now() && u.dev && u.dev === cookieGet(req, 'alz_did') ? u : null;
 }
 async function whoOf(req, res) { const v = await vipOf(req); return v ? 'v:' + v.user : 'd:' + didOf(req, res).slice(0, 8); }
 const VIP_LIM = {}; // batas harian akun VIP per kategori; saat ini semua kategori (Bahan JJ dan Lainnya) unlimited untuk VIP
@@ -593,7 +593,14 @@ app.post('/masuk', express.json({ limit: '2kb' }), async (req, res) => {
     }
     VLOGIN.delete(ip);
     if (u.expiresAt && u.expiresAt <= Date.now()) return res.status(403).json({ ok: false, error: 'Masa aktif akun ini sudah habis. Hubungi AlzStore.' });
-    if (!u.expiresAt) { u.activatedAt = Date.now(); u.expiresAt = u.activatedAt + u.days * 86400e3; await kvSet('vipusers', users); }
+    const did = didOf(req, res);
+    if (u.dev && u.dev !== did) return res.status(403).json({ ok: false, error: 'Akun ini sudah dipakai di HP lain. Hubungi AlzStore untuk reset perangkat.' });
+    if (!u.dev || !u.expiresAt) {
+      u.dev = did;
+      if (!u.expiresAt) { u.activatedAt = Date.now(); u.expiresAt = u.activatedAt + u.days * 86400e3; }
+      await kvSet('vipusers', users);
+    }
+    res.append('Set-Cookie', ckPut(req, 'alz_did', did, 31536000));
     res.append('Set-Cookie', ckPut(req, 'alz_v', vipTok(u.id, u.expiresAt), Math.max(60, Math.floor((u.expiresAt - Date.now()) / 1000))));
     res.json({ ok: true });
   } catch (e) { fail(res, e); }
@@ -603,7 +610,7 @@ app.post('/vip/logout', (req, res) => { res.append('Set-Cookie', ckPut(req, 'alz
 // --- Admin: setujui pesanan, lihat dan hapus akun VIP ---
 const vipData = async () => {
   const orders = (await kvGet('orders', [])).map(({ pw, ...o }) => o);
-  const users = (await kvGet('vipusers', [])).map(u => ({ id: u.id, user: u.user, pass: decPw(u.pw), planName: u.planName, days: u.days, perm: !!u.perm, createdAt: u.createdAt, activatedAt: u.activatedAt, expiresAt: u.expiresAt, trial: !!u.trial }));
+  const users = (await kvGet('vipusers', [])).map(u => ({ id: u.id, user: u.user, pass: decPw(u.pw), planName: u.planName, days: u.days, perm: !!u.perm, createdAt: u.createdAt, activatedAt: u.activatedAt, expiresAt: u.expiresAt, trial: !!u.trial, locked: !!u.dev }));
   return { orders, users };
 };
 app.get('/admin/api/vipdata', guard, async (req, res) => { try { res.json({ ok: true, ...(await vipData()) }); } catch (e) { fail(res, e); } });
@@ -657,6 +664,15 @@ app.put('/admin/api/vipusers/:id', guard, jsonBody, async (req, res) => {
     if (!u) return res.status(404).json({ ok: false, error: 'Akun tidak ditemukan.' });
     u.days = days; u.perm = perm;
     if (u.activatedAt) u.expiresAt = u.activatedAt + days * 86400e3; // akun yang sudah aktif: berakhir = tanggal aktif + durasi baru
+    await kvSet('vipusers', users);
+    res.json({ ok: true, ...(await vipData()) });
+  } catch (e) { fail(res, e); }
+});
+app.post('/admin/api/vipusers/:id/reset', guard, async (req, res) => {
+  try {
+    const users = await kvGet('vipusers', []), u = users.find(x => x.id === String(req.params.id));
+    if (!u) return res.status(404).json({ ok: false, error: 'Akun tidak ditemukan.' });
+    delete u.dev;
     await kvSet('vipusers', users);
     res.json({ ok: true, ...(await vipData()) });
   } catch (e) { fail(res, e); }
