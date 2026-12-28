@@ -16,7 +16,7 @@ function video(url, b64) {
   });
 }
 video('/loading.mp4', require('./loading-video'));
-video('/masuk.mp4', require('./masuk-video'));
+video('/bg.mp4', require('./bg-video'));
 
 // ===== Gerbang akses: situs hanya untuk pemilik akun buatan admin =====
 app.use(async (req, res, next) => {

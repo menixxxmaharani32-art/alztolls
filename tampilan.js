@@ -64,16 +64,6 @@ const BODY = [
   "",
   "<main class=\"wrap\">",
   "<section id=\"home\" class=\"view on\">",
-  "<div class=\"ivid\" id=\"vh\"><video src=\"/intro.mp4\" muted playsinline webkit-playsinline preload=\"auto\" autoplay aria-label=\"Intro AlzTools\"></video><div class=\"vb\"><button type=\"button\" id=\"vrp\" aria-label=\"Putar ulang\"><svg viewBox=\"0 0 24 24\"><path d=\"M3 12a9 9 0 1 0 3-6.7\"/><path d=\"M3 4v5h5\"/></svg></button></div></div>",
-  "<script>(function(){var h=document.getElementById('vh'),v=h&&h.querySelector('video');if(!v)return;var t=0;",
-  "function pl(){var q=v.play();if(q&&q.catch)q.catch(function(){})}",
-  "function rp(){clearTimeout(t);h.classList.remove('fl');try{v.currentTime=0}catch(e){}pl()}",
-  "function fl(){h.classList.add('fl');clearTimeout(t);t=setTimeout(rp,1800)}",
-  "v.muted=true;v.playsInline=true;v.addEventListener('ended',fl);v.addEventListener('error',function(){clearTimeout(t);h.style.display='none'});",
-  "document.addEventListener('visibilitychange',function(){if(document.hidden){clearTimeout(t)}else if(v.ended){fl()}else if(v.paused){pl()}});",
-  "pl();",
-  "document.getElementById('vrp').onclick=function(e){e.stopPropagation();rp()};",
-  "h.onclick=function(){if(v.paused||v.ended)rp()}})()</script>",
   "<div class=\"hero\">",
   "<label class=\"search\" for=\"q\"><svg class=\"ic\" viewBox=\"0 0 24 24\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input id=\"q\" placeholder=\"Cari alat\" autocomplete=\"off\"></label>",
   "</div>",
@@ -2424,7 +2414,7 @@ ${link ? '<p class="help">Belum punya akun?</p>' + buy('Chat AlzStore') : ''}
 function cap(){if(!ON||W!==null||$('login').hidden||!window.turnstile)return;W=turnstile.render('#c',{sitekey:KEY,theme:'dark',size:'flexible',callback:function(){$('ce').textContent=''},'error-callback':function(code){$('ce').textContent='Captcha gagal dimuat (kode '+code+'). Muat ulang halaman, atau kirim kode ini ke admin.';return true}})}
 function view(){var l=location.hash==='#masuk';$('home').hidden=l;$('login').hidden=!l;scrollTo(0,0);cap()}
 addEventListener('hashchange',view);view();
-f.onsubmit=async function(e){e.preventDefault();var b=f.querySelector('button'),t=f.querySelector('[name=cf-turnstile-response]');b.disabled=true;m.textContent='';try{var r=await fetch('/masuk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({u:$('u').value,p:$('pw').value,t:t?t.value:''})}),d=await r.json();if(d.ok){try{sessionStorage.setItem('alz_new','1')}catch(x){}document.body.classList.add('lolos');setTimeout(function(){location.replace('/')},450);return}m.textContent=d.error||'Gagal masuk'}catch(x){m.textContent='Koneksi bermasalah, coba lagi.'}b.disabled=false;if(W!==null)turnstile.reset(W)}</script>
+f.onsubmit=async function(e){e.preventDefault();var b=f.querySelector('button'),t=f.querySelector('[name=cf-turnstile-response]');b.disabled=true;m.textContent='';try{var r=await fetch('/masuk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({u:$('u').value,p:$('pw').value,t:t?t.value:''})}),d=await r.json();if(d.ok){document.body.classList.add('lolos');setTimeout(function(){location.replace('/')},450);return}m.textContent=d.error||'Gagal masuk'}catch(x){m.textContent='Koneksi bermasalah, coba lagi.'}b.disabled=false;if(W!==null)turnstile.reset(W)}</script>
 ${on ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=cap" async defer></script>' : ''}</body></html>`;
 }
 

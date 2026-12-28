@@ -25,10 +25,10 @@ html body .btn:not(.ghost){background:linear-gradient(135deg,var(--g1,#2563eb),v
 .view.on .card:nth-child(3n+2){animation-delay:.06s}.view.on .card:nth-child(3n){animation-delay:.12s}
 @keyframes fxin{from{opacity:0;transform:translate3d(0,18px,0) scale(.97)}}
 
-#fxl{position:fixed;inset:0;z-index:9999;animation:fxgone 0s 8s forwards}
+#fxl{position:fixed;inset:0;z-index:9999;animation:fxgone 0s 11s forwards}
 #fxl em{position:absolute;inset:0;background:#000;transition:opacity .7s}
 #fxl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .55s,transform .7s cubic-bezier(.6,0,.2,1)}
-#fxl b{position:absolute;left:0;right:0;top:66%;margin:auto;width:max-content;font:300 32px/1.2 var(--ft,sans-serif);letter-spacing:.06em;color:#fff;animation:fxchar .8s .3s backwards;transition:transform .75s cubic-bezier(.7,0,.2,1),opacity .4s}
+#fxl b{position:absolute;left:0;right:0;top:66%;margin:auto;width:max-content;font:300 32px/1.2 var(--ft,sans-serif);letter-spacing:.06em;color:#fff;animation:fxchar .8s 5s backwards;transition:transform .75s cubic-bezier(.7,0,.2,1),opacity .4s}
 #fxl.end{pointer-events:none}
 #fxl.end em,#fxl.end video{opacity:0}
 #fxl.end video{transform:scale(1.35)}
@@ -36,7 +36,9 @@ html body .btn:not(.ghost){background:linear-gradient(135deg,var(--g1,#2563eb),v
 :root[data-theme=light]{--bg:#fff4f5;--ac:#c1121f;--ac2:#c1121f;--line:rgba(110,20,35,.16)}
 html body .wa,html body .blue{background:linear-gradient(135deg,#c1121f,#ff3b52);color:#fff;box-shadow:0 8px 24px rgba(225,29,55,.4)}
 body.lolos .wrap{transition:opacity .45s,transform .45s;opacity:0;transform:scale(1.15)}
-#fxl.baru b{display:none}
+#fxbg{position:fixed;left:0;top:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none}
+html body::before{inset:0;animation:none;background:radial-gradient(60% 35% at 15% 12%,rgba(220,20,45,.45),transparent 70%),radial-gradient(60% 40% at 90% 90%,rgba(190,10,50,.4),transparent 70%),rgba(18,4,10,.55)}
+:root[data-theme=light] body::before{opacity:1;background:rgba(255,244,245,.72)}
 @keyframes fxgone{to{visibility:hidden}}
 @keyframes fxchar{from{opacity:0;transform:translate3d(0,20px,0) scale(1.3)}}
 .fxwait section.card,.fxwait .view.on,.fxwait .view.on .card,.fxwait header,.fxwait .ivid{animation-play-state:paused!important}
@@ -58,18 +60,17 @@ html body section#home h1{display:inline-block}
 html body header .wm{padding:3px 12px;border-radius:11px}
 html[data-theme=light] body header .wm,html[data-theme=light] body section#home h1{border-color:rgba(30,50,90,.18);background:rgba(255,255,255,.55)}
 </style>
-<div id="fxl" aria-hidden="true"><em></em><video src="/loading.mp4" muted autoplay playsinline webkit-playsinline preload="auto"></video><b>AlzTools</b></div><div id="fxs" aria-hidden="true"></div>
-<script>(function(){var d=document,h=d.documentElement,l=d.getElementById('fxl'),s=d.getElementById('fxs'),v=l.querySelector('video'),x=0,n=0;
-try{n=sessionStorage.getItem('alz_new');sessionStorage.removeItem('alz_new')}catch(_){}
-if(n){l.classList.add('baru');v.src='/masuk.mp4'}
+<video id="fxbg" src="/bg.mp4" muted autoplay loop playsinline webkit-playsinline preload="auto" aria-hidden="true"></video><div id="fxl" aria-hidden="true"><em></em><video src="/loading.mp4" muted autoplay playsinline webkit-playsinline preload="auto"></video><b>AlzTools</b></div><div id="fxs" aria-hidden="true"></div>
+<script>(function(){var d=document,h=d.documentElement,l=d.getElementById('fxl'),s=d.getElementById('fxs'),v=l.querySelector('video'),x=0,g=d.getElementById('fxbg');
 h.classList.add('fxwait');v.muted=true;
 function play(e){if(!e)return;try{e.currentTime=0}catch(_){}var p=e.play();if(p&&p.catch)p.catch(function(){})}
 function done(){if(x)return;x=1;var b=l.querySelector('b'),t=d.querySelector('section#home h1,header .wm'),r=t&&t.getBoundingClientRect();
-h.classList.remove('fxwait');l.classList.add('end');play(d.querySelector('#vh video'));
-if(!n&&r&&r.height){var g=d.createRange();g.selectNodeContents(b);var o=g.getBoundingClientRect();g.selectNodeContents(t);r=g.getBoundingClientRect();t.style.visibility='hidden';
+h.classList.remove('fxwait');l.classList.add('end');play(g);
+if(r&&r.height){var g=d.createRange();g.selectNodeContents(b);var o=g.getBoundingClientRect();g.selectNodeContents(t);r=g.getBoundingClientRect();t.style.visibility='hidden';
 b.style.animation='none';b.style.transform='translate('+(r.left+r.width/2-o.left-o.width/2)+'px,'+(r.top+r.height/2-o.top-o.height/2)+'px) scale('+(r.height/o.height)+')'}else b.style.opacity=0;
 setTimeout(function(){if(t)t.style.visibility='';l.remove()},780)}
-v.onended=v.onerror=l.onclick=done;setTimeout(done,6000);
+v.onended=v.onerror=l.onclick=done;setTimeout(done,9500);
+d.addEventListener('touchstart',function(){if(g.paused){var q=g.play();if(q&&q.catch)q.catch(function(){})}},{passive:true});
 var p=v.play();if(p&&p.catch)p.catch(function(){setTimeout(done,900)});
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)done();
 d.addEventListener('DOMContentLoaded',function(){var m=d.querySelector('section#home.view');if(m)m.insertAdjacentHTML('beforeend','<a class="btn ghost fxkeluar" href="/keluar">Keluar dari akun</a>')});
