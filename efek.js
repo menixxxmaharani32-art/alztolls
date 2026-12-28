@@ -90,13 +90,13 @@ html:root[data-theme=light] body .search .ic,html:root[data-theme=light] body .s
 html:root[data-theme=dark] body header .vbtn,html:root[data-theme=dark] body #tool .btn:not(.ghost){background:linear-gradient(145deg,rgba(255,70,95,.22),rgba(255,255,255,.06));border:1px solid rgba(255,140,155,.45);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 18px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
 
 /* ===== Cahaya merah, nama situs, dan garis logo ===== */
-html:root[data-theme=dark] body::before{background:radial-gradient(70% 38% at 0% 8%,rgba(255,20,50,.5),transparent 70%),radial-gradient(65% 42% at 100% 55%,rgba(230,0,40,.42),transparent 70%),radial-gradient(80% 32% at 40% 100%,rgba(255,30,40,.4),transparent 70%),rgba(14,2,6,.56);animation:fxnapas 4.5s ease-in-out infinite alternate}
-@keyframes fxnapas{from{opacity:.72}to{opacity:1}}
-html:root[data-theme=dark] body header{box-shadow:0 1px 0 rgba(255,50,75,.55),0 6px 26px rgba(255,15,45,.38)}
-html:root[data-theme=dark] body #grid .card{border-color:rgba(255,65,90,.34);box-shadow:0 0 16px rgba(255,20,50,.22),inset 0 0 18px rgba(255,20,50,.08)}
-html:root[data-theme=dark] body #home .search{border-color:rgba(255,80,105,.4);box-shadow:0 0 18px rgba(255,20,50,.28)}
-html:root[data-theme=dark] body header .wm{color:#ff8c9a;background:linear-gradient(145deg,rgba(255,70,95,.22),rgba(255,255,255,.06));border:1px solid rgba(255,140,155,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 16px rgba(255,20,50,.35);text-shadow:0 0 10px rgba(255,30,60,.75)}
-html:root[data-theme=dark] body header .mark{box-shadow:0 0 0 1px rgba(255,120,138,.75),0 0 12px rgba(255,20,50,.7)!important}
+html:root[data-theme=dark] body::before{background:radial-gradient(90% 46% at 0% 6%,rgba(220,25,55,.24),rgba(220,25,55,.09) 45%,transparent 80%),radial-gradient(90% 50% at 100% 90%,rgba(210,15,45,.2),rgba(210,15,45,.07) 45%,transparent 80%),rgba(14,2,6,.6);animation:fxnapas 9s cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes fxnapas{from{opacity:.88}to{opacity:1}}
+html:root[data-theme=dark] body header{box-shadow:0 1px 0 rgba(255,80,100,.25),0 8px 28px rgba(255,15,45,.14)}
+html:root[data-theme=dark] body #grid .card{border-color:rgba(255,110,130,.18);box-shadow:0 6px 22px rgba(255,20,50,.09)}
+html:root[data-theme=dark] body #home .search{border-color:rgba(255,110,130,.26);box-shadow:0 0 22px rgba(255,20,50,.12)}
+html:root[data-theme=dark] body header .wm{color:#ff8c9a;background:linear-gradient(145deg,rgba(255,70,95,.22),rgba(255,255,255,.06));border:1px solid rgba(255,140,155,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 14px rgba(255,20,50,.14);text-shadow:0 0 8px rgba(255,30,60,.3)}
+html:root[data-theme=dark] body header .mark{box-shadow:0 0 0 1px rgba(255,120,138,.75),0 0 10px rgba(255,20,50,.28)!important}
 html:root[data-theme=light] body header .mark{box-shadow:0 0 0 1px rgba(37,99,235,.55),0 0 12px rgba(56,189,248,.55)!important}
 @media(prefers-reduced-motion:reduce){html:root[data-theme=dark] body::before{animation:none}}
 </style>
