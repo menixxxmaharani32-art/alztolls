@@ -4,15 +4,19 @@ const { authed, vipOf, gatePage, fail, homeHtml } = require('./backend-inti');
 const app = express();
 
 // Video loading (harus sebelum gerbang akses agar tampil juga di halaman masuk)
-const LOADING = Buffer.from(require('./loading-video'), 'base64');
-app.get('/loading.mp4', (req, res) => {
-  res.set('Cache-Control', 'public, max-age=86400').type('mp4');
-  const r = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
-  if (!r) return res.send(LOADING);
-  const n = LOADING.length, a = r[1] ? +r[1] : n - +r[2], b = r[1] && r[2] ? Math.min(+r[2], n - 1) : n - 1;
-  if (!(a >= 0 && a <= b)) return res.status(416).end();
-  res.status(206).set({ 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${n}` }).send(LOADING.subarray(a, b + 1));
-});
+function video(url, b64) {
+  const BUF = Buffer.from(b64, 'base64');
+  app.get(url, (req, res) => {
+    res.set('Cache-Control', 'public, max-age=3600').type('mp4');
+    const r = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+    if (!r) return res.send(BUF);
+    const n = BUF.length, a = r[1] ? +r[1] : n - +r[2], b = r[1] && r[2] ? Math.min(+r[2], n - 1) : n - 1;
+    if (!(a >= 0 && a <= b)) return res.status(416).end();
+    res.status(206).set({ 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${n}` }).send(BUF.subarray(a, b + 1));
+  });
+}
+video('/loading.mp4', require('./loading-video'));
+video('/masuk.mp4', require('./masuk-video'));
 
 // ===== Gerbang akses: situs hanya untuk pemilik akun buatan admin =====
 app.use(async (req, res, next) => {
