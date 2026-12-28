@@ -2031,7 +2031,7 @@ const APP = [
 // --- Gambar base64 (latar WMP). Jangan diedit ---
 const ASSETS = aset.WMP;
 
-return HEAD + "<style>\n" + CSS + "</style>" + BODY + "<script>\n" + ASSETS + APP + "</script>\n</body>\n</html>\n";
+return HEAD + "<style>\n" + CSS + "</style>" + BODY + "<script>\n" + ASSETS + APP + "</script>\n</body>\n</html>\n".replace('<body>', () => '<body>' + require('./efek'));
 })();
 
 // ==================== DASBOR ADMIN + LOGIN ADMIN ====================
@@ -2384,7 +2384,7 @@ function gerbang(cfg, cap) {
   const buy = label => link ? '<a class="btn wa" href="' + link + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A9 9 0 1 1 8 19.3z"/></svg>' + label + '</a>' : '';
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AlzTools</title>
 <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
-<style>${css.GERBANG}</style></head><body><div class="bg" aria-hidden="true"></div><div class="wrap">
+<style>${css.GERBANG}</style></head><body>${require('./efek')}<div class="bg" aria-hidden="true"></div><div class="wrap">
 <section id="home" class="card"><h1>AlzTools</h1><p>Ruang kecil buat karya-karyamu.</p>
 ${buy('Beli akses')}
 <a class="btn ghost" href="#masuk">Sudah punya akun</a>
