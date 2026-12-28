@@ -168,8 +168,8 @@ function qrisJbKlien() {
   }
   window.qjView = function () {
     setTimeout(init);
-    return '<div class="cols two"><div class="panel"><div class="f"><label>Template</label><div class="seg" id="qjv">' + TPL.map(function (t, i) { return '<button type="button" data-i="' + i + '">V' + (i + 1) + '</button>'; }).join('') +
-      '</div></div><div class="f"><label>Foto QRIS</label><input class="in" type="file" accept="image/*" id="qjfile"></div><div class="f" id="qjcw" style="display:none"><label>Geser kotak sampai pas di QR</label><canvas id="qjcr" style="width:100%;touch-action:none;border-radius:10px"></canvas><input type="range" id="qjsz" min="60" style="width:100%" aria-label="Ukuran potongan"></div><div id="qjf"></div></div><div class="panel"><canvas id="qjcv" style="width:100%;height:auto;border-radius:10px"></canvas><p class="mut" style="margin:10px 0">Coba scan hasilnya dan cek nama penerima sebelum dibagikan.</p><button type="button" class="btn" id="qjdl">Unduh poster</button></div></div>';
+    return '<div class="cols two"><div class="panel"><canvas id="qjcv" style="width:100%;height:auto;border-radius:10px"></canvas><p class="mut" style="margin:10px 0">Coba scan hasilnya dan cek nama penerima sebelum dibagikan.</p><button type="button" class="btn" id="qjdl">Unduh poster</button></div><div class="panel"><div class="f"><label>Template</label><div class="seg" id="qjv">' + TPL.map(function (t, i) { return '<button type="button" data-i="' + i + '">V' + (i + 1) + '</button>'; }).join('') +
+      '</div></div><div class="f"><label>Foto QRIS</label><input type="file" accept="image/*" id="qjfile" hidden><button type="button" class="btn" style="width:100%" onclick="document.getElementById(\'qjfile\').click()">Upload foto QRIS</button></div><div class="f" id="qjcw" style="display:none"><label>Geser kotak sampai pas di QR</label><canvas id="qjcr" style="width:100%;touch-action:none;border-radius:10px"></canvas><input type="range" id="qjsz" min="60" style="width:100%" aria-label="Ukuran potongan"></div><div id="qjf"></div></div></div>';
   };
 }
 
