@@ -65,8 +65,8 @@ const BODY = [
   "<style>html:root[data-theme]{--bg:#000}html:root[data-theme=light]{--bg:#fff}html:root body{background:var(--bg)}html:root body::before,html:root body::after,#fxs{display:none}html:root body header,html:root body nav{background:var(--bg)}html:root body .card,html:root body .panel,html:root body .plan{background:var(--sf);box-shadow:none}html:root body .card,html:root body .view.on,html:root body .view.on .card,html:root body .panel,html:root body .plan{animation:none!important}</style>",
   "<main class=\"wrap\">",
   "<section id=\"home\" class=\"view on\">",
-  "<div class=\"ivid\" id=\"vh\"><video src=\"/intro.mp4?v=2\" muted autoplay loop playsinline webkit-playsinline preload=\"auto\" aria-label=\"AlzTools\"></video></div>",
-  "<script>(function(){var v=document.querySelector(\"#vh video\");if(!v)return;v.muted=true;v.onerror=function(){v.parentNode.style.display=\"none\"};var p=v.play();if(p&&p.catch)p.catch(function(){})})()</script>",
+  "<div class=\"ivid\" id=\"vh\"><video src=\"/intro.mp4?v=2\" muted loop playsinline webkit-playsinline preload=\"none\" aria-label=\"AlzTools\"></video></div>",
+  "<script>(function(){var v=document.querySelector(\"#vh video\");if(!v)return;v.muted=true;v.onerror=function(){v.parentNode.style.display=\"none\"};})()</script>",
   "<div class=\"hero\">",
   "<label class=\"search\" for=\"q\"><svg class=\"ic\" viewBox=\"0 0 24 24\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input id=\"q\" placeholder=\"Cari alat\" autocomplete=\"off\"></label>",
   "</div>",
@@ -2038,7 +2038,7 @@ const APP = [
   "function setDx(a,b){var d=0;if(a!==b){if(hDeep(b)&&!hDeep(a))d=1;else if(!hDeep(b)&&hDeep(a))d=-1;else if(!hDeep(a)&&!hDeep(b))d=HO[b]>HO[a]?1:-1;else d=1}document.documentElement.style.setProperty('--dx',LGRM?'0px':(d*28)+'px')}",
   "var _route=route;route=function(){var h=location.hash.slice(1);setDx(prevH,h);prevH=h;return _route.apply(this,arguments)};",
   "(function(){if(window.matchMedia&&matchMedia('(hover:hover)').matches){var t=0,on=0,de=document.documentElement;addEventListener('scroll',function(){if(!on){on=1;de.classList.add('sc')}clearTimeout(t);t=setTimeout(function(){on=0;de.classList.remove('sc')},140)},{passive:true})}",
-  "var h=document.getElementById('vh'),v=h&&h.querySelector('video');if(v&&window.IntersectionObserver){new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){if(!v.ended&&v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){})}}else if(!v.paused)v.pause()})},{threshold:.05}).observe(h)}})();",
+  "var h=document.getElementById('vh'),v=h&&h.querySelector('video');if(v&&window.IntersectionObserver){new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){if(!v.ended&&v.paused&&!document.documentElement.classList.contains('fxwait')){var p=v.play();if(p&&p.catch)p.catch(function(){})}}else if(!v.paused)v.pause()})},{threshold:.05}).observe(h)}})();",
   "addEventListener('hashchange',route);render(T,'');route();loadMe();",
   "",
   ""
@@ -2400,7 +2400,7 @@ function gerbang(cfg, cap) {
   const buy = label => link ? '<a class="btn wa" href="' + link + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A9 9 0 1 1 8 19.3z"/></svg>' + label + '</a>' : '';
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AlzTools</title>
 <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
-<style>${merah(css.GERBANG)}</style></head><body><video id="fxbg" src="/bg.mp4" muted autoplay loop playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>${require('./efek')}<div class="bg" aria-hidden="true"></div><div class="wrap">
+<style>${merah(css.GERBANG)}</style></head><body><video id="fxbg" src="/bg.mp4" muted loop playsinline webkit-playsinline preload="none" aria-hidden="true"></video>${require('./efek')}<div class="bg" aria-hidden="true"></div><div class="wrap">
 <section id="home" class="card"><h1>AlzTools</h1><p>Ruang kecil buat karya-karyamu.</p>
 ${buy('Beli akses')}
 <a class="btn ghost" href="#masuk">Sudah punya akun</a>

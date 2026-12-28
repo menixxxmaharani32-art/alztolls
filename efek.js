@@ -31,7 +31,6 @@ html body .btn:not(.ghost){background:linear-gradient(135deg,var(--g1,#2563eb),v
 #fxl b{position:absolute;left:0;right:0;top:66%;margin:auto;width:max-content;font:300 32px/1.2 var(--ft,sans-serif);letter-spacing:.06em;color:#fff;animation:fxchar .8s 5s backwards;transition:transform .75s cubic-bezier(.7,0,.2,1),opacity .4s}
 #fxl.end{pointer-events:none}
 #fxl.end em,#fxl.end video{opacity:0}
-#fxl.end video{transform:scale(1.35)}
 @media(min-aspect-ratio:1/1){#fxl video{object-fit:contain}}
 :root[data-theme=light]{--bg:#fff4f5;--ac:#c1121f;--ac2:#c1121f;--line:rgba(110,20,35,.16)}
 html body .wa,html body .blue{background:linear-gradient(135deg,#c1121f,#ff3b52);color:#fff;box-shadow:0 8px 24px rgba(225,29,55,.4)}
@@ -60,19 +59,19 @@ html body section#home h1{display:inline-block}
 html body header .wm{padding:3px 12px;border-radius:11px}
 html[data-theme=light] body header .wm,html[data-theme=light] body section#home h1{border-color:rgba(30,50,90,.18);background:rgba(255,255,255,.55)}
 </style>
-<div id="fxl" aria-hidden="true"><em></em><video src="/loading.mp4" muted autoplay playsinline webkit-playsinline preload="auto"></video><b>AlzTools</b></div><div id="fxs" aria-hidden="true"></div>
-<script>(function(){var d=document,h=d.documentElement,l=d.getElementById('fxl'),s=d.getElementById('fxs'),v=l.querySelector('video'),x=0,g=d.getElementById('fxbg');
+<div id="fxl" aria-hidden="true"><em></em><video src="/loading.mp4?v=3" muted autoplay playsinline webkit-playsinline preload="auto"></video><b>AlzTools</b></div><div id="fxs" aria-hidden="true"></div>
+<script>(function(){var d=document,h=d.documentElement,l=d.getElementById('fxl'),s=d.getElementById('fxs'),v=l.querySelector('video'),x=0,bg=d.getElementById('fxbg');
 h.classList.add('fxwait');v.muted=true;
 function play(e){if(!e)return;try{e.currentTime=0}catch(_){}var p=e.play();if(p&&p.catch)p.catch(function(){})}
 function done(){if(x)return;x=1;var b=l.querySelector('b'),t=d.querySelector('section#home h1,header .wm'),r=t&&t.getBoundingClientRect();
-h.classList.remove('fxwait');l.classList.add('end');play(g);var k=d.querySelector('#vh video');if(k){var q=k.play();if(q&&q.catch)q.catch(function(){})}
+h.classList.remove('fxwait');l.classList.add('end');play(bg);var k=d.querySelector('#vh video');if(k){var q=k.play();if(q&&q.catch)q.catch(function(){})}
 if(r&&r.height){var g=d.createRange();g.selectNodeContents(b);var o=g.getBoundingClientRect();g.selectNodeContents(t);r=g.getBoundingClientRect();t.style.visibility='hidden';
 b.style.animation='none';b.style.transform='translate('+(r.left+r.width/2-o.left-o.width/2)+'px,'+(r.top+r.height/2-o.top-o.height/2)+'px) scale('+(r.height/o.height)+')'}else b.style.opacity=0;
 setTimeout(function(){if(t)t.style.visibility='';l.remove()},780)}
-v.onended=v.onerror=l.onclick=done;setTimeout(done,9500);
-d.addEventListener('touchstart',function(){if(g&&g.paused){var q=g.play();if(q&&q.catch)q.catch(function(){})}},{passive:true});
+v.onended=v.onerror=l.onclick=done;setTimeout(done,9500);setTimeout(function(){if(v.currentTime<.1)done()},3000);
+d.addEventListener('touchstart',function(){if(x&&bg&&bg.paused){var q=bg.play();if(q&&q.catch)q.catch(function(){})}},{passive:true});
 var p=v.play();if(p&&p.catch)p.catch(function(){setTimeout(done,900)});
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)done();
-d.addEventListener('DOMContentLoaded',function(){var m=d.querySelector('section#home.view');if(m)m.insertAdjacentHTML('beforeend','<a class="btn ghost fxkeluar" href="/keluar">Keluar dari akun</a>')});
+d.addEventListener('DOMContentLoaded',function(){if(x)play(d.querySelector('#vh video'));var m=d.querySelector('section#home.view');if(m)m.insertAdjacentHTML('beforeend','<a class="btn ghost fxkeluar" href="/keluar">Keluar dari akun</a>')});
 addEventListener('hashchange',function(){s.classList.remove('go');void s.offsetWidth;s.classList.add('go')});
 })();</script>`;
