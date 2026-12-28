@@ -42,7 +42,7 @@ const HEAD = [
   "<head>",
   "<meta charset=\"utf-8\">",
   "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">",
-  "<meta name=\"theme-color\" content=\"#26040a\" id=\"tc\"><script>try{var t=localStorage.getItem(\"alz_theme\");if(t!==\"light\"&&t!==\"dark\")t=\"dark\";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme=\"dark\"}</script>",
+  "<meta name=\"theme-color\" content=\"#000000\" id=\"tc\"><script>try{var t=localStorage.getItem(\"alz_theme\");if(t!==\"light\"&&t!==\"dark\")t=\"dark\";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme=\"dark\"}</script>",
   "<title>AlzTools</title>",
   "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>",
   "<link rel=\"preload\" as=\"style\" href=\"https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap\" onload=\"this.onload=null;this.rel='stylesheet'\"><noscript><link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap\"></noscript>",
@@ -62,8 +62,11 @@ const BODY = [
   "<div class=\"hr\"><button class=\"ib\" id=\"thm\" type=\"button\" aria-label=\"Ganti tema\"></button><a class=\"vbtn\" id=\"vbtn\" href=\"/keluar\" aria-label=\"Keluar\"><span>Keluar</span></a></div>",
   "</div></header>",
   "",
+  "<style>html:root[data-theme]{--bg:#000}html:root[data-theme=light]{--bg:#fff}html:root body{background:var(--bg)}html:root body::before,html:root body::after,#fxs{display:none}html:root body header,html:root body nav{background:var(--bg)}html:root body .card,html:root body .panel,html:root body .plan{background:var(--sf);box-shadow:none}html:root body .card,html:root body .view.on,html:root body .view.on .card,html:root body .panel,html:root body .plan{animation:none!important}</style>",
   "<main class=\"wrap\">",
   "<section id=\"home\" class=\"view on\">",
+  "<div class=\"ivid\" id=\"vh\"><video src=\"/intro.mp4?v=2\" muted autoplay loop playsinline webkit-playsinline preload=\"auto\" aria-label=\"AlzTools\"></video></div>",
+  "<script>(function(){var v=document.querySelector(\"#vh video\");if(!v)return;v.muted=true;v.onerror=function(){v.parentNode.style.display=\"none\"};var p=v.play();if(p&&p.catch)p.catch(function(){})})()</script>",
   "<div class=\"hero\">",
   "<label class=\"search\" for=\"q\"><svg class=\"ic\" viewBox=\"0 0 24 24\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input id=\"q\" placeholder=\"Cari alat\" autocomplete=\"off\"></label>",
   "</div>",
@@ -1928,7 +1931,7 @@ const APP = [
   "async function loadMe(){try{const r=await fetch('/me',{cache:'no-store'});if(r.status===401){location.reload();return}const d=await r.json();if(!d.ok)return;const was=!!ME.vip;const oo=JSON.stringify(ME.off||[])+JSON.stringify(ME.names||{})+String(ME.tr!==false);ME={vip:d.vip,lim:d.lim,off:d.off||[],limits:d.limits||null,names:d.names||{},wa:d.wa||ME.wa||'',vlim:d.vlim||null,ch:d.ch||ME.ch||'',tr:d.trial!==false};applyNames();try{localStorage.setItem('alz_me',JSON.stringify(ME))}catch(e){}buildNav();paintQuota();if(was!==!!ME.vip||oo!==JSON.stringify(ME.off)+JSON.stringify(ME.names)+String(ME.tr!==false)){render(T,'');route()}}catch(e){}}",
   "function catPage(h){const c=CATS.find(x=>x.id===h);showView(`<button class=\"back\" onclick=\"location.hash=''\">${BK}Kembali</button><div class=\"thead\"><div class=\"cic\" style=\"margin:0\">${ic(c.i)}</div><div><h2>${c.n}</h2><p>${c.d}</p></div></div>${quotaChip(h)}<div class=\"cards\">${T.filter(t=>t.c===h).map(cardHtml).join('')}</div>`)}",
   "/* tema */",
-  "function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('alz_theme',t)}catch(e){}$('#tc').content=t==='light'?'#fff4f5':'#26040a';const b=$('#thm');b.innerHTML=ic(t==='light'?'moon':'sun');b.title=t==='light'?'Mode gelap':'Mode cerah'}",
+  "function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('alz_theme',t)}catch(e){}$('#tc').content=t==='light'?'#ffffff':'#000000';const b=$('#thm');b.innerHTML=ic(t==='light'?'moon':'sun');b.title=t==='light'?'Mode gelap':'Mode cerah'}",
   "$('#thm').onclick=function(){const n=document.documentElement.dataset.theme==='light'?'dark':'light',d=document.documentElement;d.classList.add('tt');setTheme(n);this.classList.remove('spin');void this.offsetWidth;this.classList.add('spin');setTimeout(()=>d.classList.remove('tt'),320)};",
   "setTheme(document.documentElement.dataset.theme||'dark');",
   "/* batas pemakaian */",
@@ -2397,7 +2400,7 @@ function gerbang(cfg, cap) {
   const buy = label => link ? '<a class="btn wa" href="' + link + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A9 9 0 1 1 8 19.3z"/></svg>' + label + '</a>' : '';
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AlzTools</title>
 <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
-<style>${merah(css.GERBANG)}</style></head><body>${require('./efek')}<div class="bg" aria-hidden="true"></div><div class="wrap">
+<style>${merah(css.GERBANG)}</style></head><body><video id="fxbg" src="/bg.mp4" muted autoplay loop playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>${require('./efek')}<div class="bg" aria-hidden="true"></div><div class="wrap">
 <section id="home" class="card"><h1>AlzTools</h1><p>Ruang kecil buat karya-karyamu.</p>
 ${buy('Beli akses')}
 <a class="btn ghost" href="#masuk">Sudah punya akun</a>
