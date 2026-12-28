@@ -25,15 +25,20 @@ html body .btn:not(.ghost){background:linear-gradient(135deg,var(--g1,#2563eb),v
 .view.on .card:nth-child(3n+2){animation-delay:.06s}.view.on .card:nth-child(3n){animation-delay:.12s}
 @keyframes fxin{from{opacity:0;transform:translate3d(0,18px,0) scale(.97)}}
 
-#fxl{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:22px;background:#05040a;animation:fxgone 0s 8s forwards;transition:opacity .45s,transform .45s}
-#fxl.end{opacity:0;transform:scale(1.12);pointer-events:none}
-#fxl video{width:100vw;max-height:100vh;aspect-ratio:16/9;object-fit:contain;box-shadow:0 0 70px rgba(99,102,241,.55)}
-#fxl b{font:600 30px/1 Georgia,serif;letter-spacing:.24em;color:#fff;animation:fxchar .8s .2s backwards}
+#fxl{position:fixed;inset:0;z-index:9999;animation:fxgone 0s 8s forwards}
+#fxl em{position:absolute;inset:0;background:#080d1c;transition:opacity .7s}
+#fxl video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .55s,transform .7s cubic-bezier(.6,0,.2,1)}
+#fxl b{position:absolute;left:0;right:0;top:74%;margin:auto;width:max-content;font:700 34px/1.2 var(--ft,sans-serif);color:#fff;animation:fxchar .8s .3s backwards;transition:transform .75s cubic-bezier(.7,0,.2,1),opacity .4s}
+#fxl.end{pointer-events:none}
+#fxl.end em,#fxl.end video{opacity:0}
+#fxl.end video{transform:scale(1.35)}
 @keyframes fxgone{to{visibility:hidden}}
 @keyframes fxchar{from{opacity:0;transform:translate3d(0,20px,0) scale(1.3)}}
-.fxwait .view.on,.fxwait .view.on .card,.fxwait header,.fxwait .ivid{animation-play-state:paused!important}
+.fxwait section.card,.fxwait .view.on,.fxwait .view.on .card,.fxwait header,.fxwait .ivid{animation-play-state:paused!important}
+html body section.card{animation:fxfade .7s .15s cubic-bezier(.2,.8,.2,1) backwards}
 html body header{animation:fxdown .5s cubic-bezier(.2,.8,.2,1) backwards}
 html body .ivid{animation:fxzoom .7s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes fxfade{from{opacity:0;transform:scale(1)}}
 @keyframes fxdown{from{opacity:0;transform:translate3d(0,-100%,0)}}
 @keyframes fxzoom{from{opacity:0;transform:scale(.9)}}
 html body .vbtn span{display:inline!important}
@@ -43,11 +48,15 @@ html body .fxkeluar{margin:4px 0 28px;text-decoration:none}
 @keyframes fxsweep{from{opacity:1;transform:translate3d(-110%,0,0) skewX(-14deg)}to{opacity:1;transform:translate3d(190%,0,0) skewX(-14deg)}}
 @media(prefers-reduced-motion:reduce){#fxl,#fxs,body::before{display:none!important;animation:none}.view.on,.view.on .card{animation:none!important}}
 </style>
-<div id="fxl" aria-hidden="true"><video src="/loading.mp4" muted autoplay playsinline webkit-playsinline preload="auto"></video><b>AlzTools</b></div><div id="fxs" aria-hidden="true"></div>
+<div id="fxl" aria-hidden="true"><em></em><video src="/loading.mp4" muted autoplay playsinline webkit-playsinline preload="auto"></video><b>AlzTools</b></div><div id="fxs" aria-hidden="true"></div>
 <script>(function(){var d=document,h=d.documentElement,l=d.getElementById('fxl'),s=d.getElementById('fxs'),v=l.querySelector('video'),x=0;
 h.classList.add('fxwait');v.muted=true;
 function play(e){if(!e)return;try{e.currentTime=0}catch(_){}var p=e.play();if(p&&p.catch)p.catch(function(){})}
-function done(){if(x)return;x=1;h.classList.remove('fxwait');l.classList.add('end');setTimeout(function(){l.remove()},500);play(d.querySelector('#vh video'))}
+function done(){if(x)return;x=1;var b=l.querySelector('b'),t=d.querySelector('section#home h1,header .wm'),r=t&&t.getBoundingClientRect();
+h.classList.remove('fxwait');l.classList.add('end');play(d.querySelector('#vh video'));
+if(r&&r.height){var o=b.getBoundingClientRect(),g=d.createRange();g.selectNodeContents(t);r=g.getBoundingClientRect();t.style.visibility='hidden';
+b.style.animation='none';b.style.transform='translate('+(r.left+r.width/2-o.left-o.width/2)+'px,'+(r.top+r.height/2-o.top-o.height/2)+'px) scale('+(r.height/o.height)+')'}else b.style.opacity=0;
+setTimeout(function(){if(t)t.style.visibility='';l.remove()},780)}
 v.onended=v.onerror=l.onclick=done;setTimeout(done,6000);
 var p=v.play();if(p&&p.catch)p.catch(function(){setTimeout(done,900)});
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)done();
