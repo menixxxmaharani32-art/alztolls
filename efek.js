@@ -28,7 +28,7 @@ html body .btn:not(.ghost){background:linear-gradient(135deg,var(--g1,#2563eb),v
 #fxl{position:fixed;inset:0;z-index:9999;animation:fxgone 0s 8s forwards}
 #fxl em{position:absolute;inset:0;background:#080d1c;transition:opacity .7s}
 #fxl video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .55s,transform .7s cubic-bezier(.6,0,.2,1)}
-#fxl b{position:absolute;left:0;right:0;top:74%;margin:auto;width:max-content;font:700 34px/1.2 var(--ft,sans-serif);color:#fff;animation:fxchar .8s .3s backwards;transition:transform .75s cubic-bezier(.7,0,.2,1),opacity .4s}
+#fxl b{position:absolute;left:0;right:0;top:74%;margin:auto;width:max-content;font:300 32px/1.2 var(--ft,sans-serif);letter-spacing:.06em;color:#fff;animation:fxchar .8s .3s backwards;transition:transform .75s cubic-bezier(.7,0,.2,1),opacity .4s}
 #fxl.end{pointer-events:none}
 #fxl.end em,#fxl.end video{opacity:0}
 #fxl.end video{transform:scale(1.35)}
@@ -47,6 +47,11 @@ html body .fxkeluar{margin:4px 0 28px;text-decoration:none}
 #fxs.go{animation:fxsweep .5s cubic-bezier(.6,0,.2,1)}
 @keyframes fxsweep{from{opacity:1;transform:translate3d(-110%,0,0) skewX(-14deg)}to{opacity:1;transform:translate3d(190%,0,0) skewX(-14deg)}}
 @media(prefers-reduced-motion:reduce){#fxl,#fxs,body::before{display:none!important;animation:none}.view.on,.view.on .card{animation:none!important}}
+#fxl b,html body section#home h1,html body header .wm{font-weight:300!important;letter-spacing:.06em!important;background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 24px rgba(0,0,0,.25)}
+#fxl b,html body section#home h1{padding:8px 22px;border-radius:18px}
+html body section#home h1{display:inline-block}
+html body header .wm{padding:3px 12px;border-radius:11px}
+html[data-theme=light] body header .wm,html[data-theme=light] body section#home h1{border-color:rgba(30,50,90,.18);background:rgba(255,255,255,.55)}
 </style>
 <div id="fxl" aria-hidden="true"><em></em><video src="/loading.mp4" muted autoplay playsinline webkit-playsinline preload="auto"></video><b>AlzTools</b></div><div id="fxs" aria-hidden="true"></div>
 <script>(function(){var d=document,h=d.documentElement,l=d.getElementById('fxl'),s=d.getElementById('fxs'),v=l.querySelector('video'),x=0;
@@ -54,7 +59,7 @@ h.classList.add('fxwait');v.muted=true;
 function play(e){if(!e)return;try{e.currentTime=0}catch(_){}var p=e.play();if(p&&p.catch)p.catch(function(){})}
 function done(){if(x)return;x=1;var b=l.querySelector('b'),t=d.querySelector('section#home h1,header .wm'),r=t&&t.getBoundingClientRect();
 h.classList.remove('fxwait');l.classList.add('end');play(d.querySelector('#vh video'));
-if(r&&r.height){var o=b.getBoundingClientRect(),g=d.createRange();g.selectNodeContents(t);r=g.getBoundingClientRect();t.style.visibility='hidden';
+if(r&&r.height){var g=d.createRange();g.selectNodeContents(b);var o=g.getBoundingClientRect();g.selectNodeContents(t);r=g.getBoundingClientRect();t.style.visibility='hidden';
 b.style.animation='none';b.style.transform='translate('+(r.left+r.width/2-o.left-o.width/2)+'px,'+(r.top+r.height/2-o.top-o.height/2)+'px) scale('+(r.height/o.height)+')'}else b.style.opacity=0;
 setTimeout(function(){if(t)t.style.visibility='';l.remove()},780)}
 v.onended=v.onerror=l.onclick=done;setTimeout(done,6000);
