@@ -62,11 +62,9 @@ const BODY = [
   "<div class=\"hr\"><button class=\"ib\" id=\"thm\" type=\"button\" aria-label=\"Ganti tema\"></button><a class=\"vbtn\" id=\"vbtn\" href=\"/keluar\" aria-label=\"Keluar\"><span>Keluar</span></a></div>",
   "</div></header>",
   "",
-  "<style>html:root[data-theme]{--bg:#000}html:root[data-theme=light]{--bg:#fff}html:root body{background:var(--bg)}html:root body::before,html:root body::after,#fxs{display:none}html:root body header,html:root body nav{background:var(--bg)}html:root body .card,html:root body .panel,html:root body .plan{background:var(--sf);box-shadow:none}html:root body .card,html:root body .view.on,html:root body .view.on .card,html:root body .panel,html:root body .plan{animation:none!important}</style>",
+  "<style>html:root[data-theme]{--bg:#000}html:root[data-theme=light]{--bg:#fff}html:root body{background:transparent}html:root body::after,#fxs{display:none}html:root body header,html:root body nav{background:rgba(10,1,3,.78)}html:root[data-theme=light] body header,html:root[data-theme=light] body nav{background:rgba(255,255,255,.82)}html:root body .card,html:root body .panel,html:root body .plan{background:rgba(22,6,10,.74);box-shadow:none}html:root[data-theme=light] body .card,html:root[data-theme=light] body .panel,html:root[data-theme=light] body .plan{background:rgba(255,255,255,.82)}html:root body .card,html:root body .panel,html:root body .plan{animation:none!important}#home .hero{padding-top:22px}</style>",
   "<main class=\"wrap\">",
   "<section id=\"home\" class=\"view on\">",
-  "<div class=\"ivid\" id=\"vh\"><video src=\"/intro.mp4?v=2\" muted loop playsinline webkit-playsinline preload=\"none\" aria-label=\"AlzTools\"></video></div>",
-  "<script>(function(){var v=document.querySelector(\"#vh video\");if(!v)return;v.muted=true;v.onerror=function(){v.parentNode.style.display=\"none\"};})()</script>",
   "<div class=\"hero\">",
   "<label class=\"search\" for=\"q\"><svg class=\"ic\" viewBox=\"0 0 24 24\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input id=\"q\" placeholder=\"Cari alat\" autocomplete=\"off\"></label>",
   "</div>",
@@ -2047,7 +2045,7 @@ const APP = [
 // --- Gambar base64 (latar WMP). Jangan diedit ---
 const ASSETS = aset.WMP;
 
-return (HEAD + "<style>\n" + CSS + "</style>" + BODY + "<script>\n" + ASSETS + APP + "</script>\n</body>\n</html>\n").replace('<body>', () => '<body>' + require('./efek'));
+return (HEAD + "<style>\n" + CSS + "</style>" + BODY + "<script>\n" + ASSETS + APP + "</script>\n</body>\n</html>\n").replace('<body>', () => '<body><video id="fxbg" src="/bg.mp4" muted loop playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>' + require('./efek'));
 })();
 
 // ==================== DASBOR ADMIN + LOGIN ADMIN ====================
