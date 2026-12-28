@@ -29,6 +29,14 @@ html body .btn:not(.ghost){background:linear-gradient(135deg,var(--g1,#2563eb),v
 #fxl em{position:absolute;inset:0;background:#000;transition:opacity .7s}
 #fxl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .55s,transform .7s cubic-bezier(.6,0,.2,1)}
 #fxl b{position:absolute;left:0;right:0;top:66%;margin:auto;width:max-content;font:300 32px/1.2 var(--ft,sans-serif);letter-spacing:.06em;color:#fff;animation:fxchar .8s 5s backwards;transition:transform .75s cubic-bezier(.7,0,.2,1),opacity .4s}
+.drh{position:absolute;inset:0;overflow:hidden;pointer-events:none;transition:opacity .4s}
+.drh::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(138,0,12,.85),transparent 16%,transparent 84%,rgba(138,0,12,.85)),linear-gradient(#7a000a,rgba(122,0,10,0) 9%,transparent 86%,rgba(138,0,12,.7));animation:fxpulse 1.6s ease-in-out infinite alternate}
+.drh::after{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:#8a000c}
+.drh s{position:absolute;top:0;background:linear-gradient(#8a000c,#b80014);border-radius:0 0 9px 9px;animation:fxdrip 4s cubic-bezier(.45,0,.3,1) both}
+.drh s::after{content:"";position:absolute;bottom:-4px;left:-2px;right:-2px;aspect-ratio:1;border-radius:50%;background:#b80014}
+@keyframes fxdrip{from{transform:translate3d(0,-105%,0)}}
+@keyframes fxpulse{from{opacity:.55}to{opacity:1}}
+#fxl.end .drh{opacity:0}
 #fxl.end{pointer-events:none}
 #fxl.end em,#fxl.end video{opacity:0}
 @media(min-aspect-ratio:1/1){#fxl video{object-fit:contain}}
@@ -58,8 +66,13 @@ html body .fxkeluar{margin:4px 0 28px;text-decoration:none}
 html body section#home h1{display:inline-block}
 html body header .wm{padding:3px 12px;border-radius:11px}
 html[data-theme=light] body header .wm,html[data-theme=light] body section#home h1{border-color:rgba(30,50,90,.18);background:rgba(255,255,255,.55)}
+#fxl b{top:auto!important;bottom:calc(6% + env(safe-area-inset-bottom,0px));background:#0d0205!important;border-color:#b80014!important}
+html body #grid .card:nth-child(4n+1)::before{content:"";display:block;position:absolute;inset:0 0 auto 0;height:26px;opacity:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 26' preserveAspectRatio='none'%3E%3Cpath fill='%23b80014' d='M0 0H100V5C94 5 93 7 92 12S87 15 86 9 80 4 74 5 68 8 67 18 60 24 59 16 57 5 49 5 43 7 41 10 36 12 35 8 28 4 23 6 21 22 15 22 13 6 0 6Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;pointer-events:none}
+html body #grid .card:nth-child(4n+1)::after{content:"";position:absolute;left:19%;right:auto;top:17px;bottom:auto;width:5px;height:7px;border-radius:50% 50% 50% 50%/65% 65% 40% 40%;background:#b80014;opacity:0;pointer-events:none;animation:fxtes 3s ease-in infinite!important}
+@keyframes fxtes{0%{opacity:0;transform:translate3d(0,0,0)}20%{opacity:1}70%,100%{opacity:0;transform:translate3d(0,44px,0)}}
+@media(prefers-reduced-motion:reduce){html body #grid .card::after{animation:none!important}}
 </style>
-<div id="fxl" aria-hidden="true"><em></em><video src="/loading.mp4?v=3" muted autoplay playsinline webkit-playsinline preload="auto"></video><b>AlzTools</b></div><div id="fxs" aria-hidden="true"></div>
+<div id="fxl" aria-hidden="true"><em></em><video src="/loading.mp4?v=3" muted autoplay playsinline webkit-playsinline preload="auto"></video><div class="drh" aria-hidden="true"><s style="left:2%;width:7px;height:19vh;animation-delay:0s"></s><s style="left:9%;width:4px;height:11vh;animation-delay:0.7s"></s><s style="left:17%;width:9px;height:27vh;animation-delay:0.2s"></s><s style="left:31%;width:5px;height:9vh;animation-delay:1.3s"></s><s style="left:48%;width:4px;height:6vh;animation-delay:0.9s"></s><s style="left:66%;width:6px;height:13vh;animation-delay:1.6s"></s><s style="left:78%;width:10px;height:24vh;animation-delay:0.4s"></s><s style="left:88%;width:5px;height:15vh;animation-delay:1.1s"></s><s style="left:95%;width:8px;height:31vh;animation-delay:0.1s"></s></div><b>AlzTools</b></div><div id="fxs" aria-hidden="true"></div>
 <script>(function(){var d=document,h=d.documentElement,l=d.getElementById('fxl'),s=d.getElementById('fxs'),v=l.querySelector('video'),x=0,bg=d.getElementById('fxbg');
 h.classList.add('fxwait');v.muted=true;
 function play(e){if(!e)return;try{e.currentTime=0}catch(_){}var p=e.play();if(p&&p.catch)p.catch(function(){})}
