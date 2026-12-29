@@ -161,8 +161,7 @@ function qrisJbKlien() {
   function gambarFoto(c, S) {
     if (!foto) return;
     var r = H[v], W = bg.naturalWidth, Ht = bg.naturalHeight;
-    if (el('qjtutup').checked) c.drawImage(LTR[v] || (LTR[v] = latar(r)), r[0], r[1]);
-    var f = fotoFx(), s = Math.min(r[2] / foto.width, r[3] / foto.height);
+        var f = fotoFx(), s = Math.min(r[2] / foto.width, r[3] / foto.height);
     place(c, 'foto', function () { c.drawImage(f.cv, r[0] + (r[2] - foto.width * s) / 2 - f.p * s, r[1] + r[3] - foto.height * s - f.p * s, f.cv.width * s, f.cv.height * s); });
     // bingkai template tetap di depan foto
     c.drawImage(lapisan('depan', S, function (x) {
@@ -205,14 +204,13 @@ function qrisJbKlien() {
       var asal = kanvas(await bitmap(file)), k = Math.min(1, 600 / Math.max(asal.width, asal.height));
       var kecil = document.createElement('canvas'); kecil.width = Math.round(asal.width * k); kecil.height = Math.round(asal.height * k);
       kecil.getContext('2d').drawImage(asal, 0, 0, kecil.width, kecil.height);
-      BR = { asal: asal, kecil: kecil, garis: [], mode: 1, hasil: null, aktif: null, no: 0 };
+      BR = { asal: asal, kecil: kecil, garis: [], hasil: null, aktif: null, no: 0 };
       var cv = el('qjbc'); cv.width = kecil.width; cv.height = kecil.height;
-      el('qjbr').style.display = ''; kuas(1); lukisKuas(); el('qjbr').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el('qjst').textContent = 'Coret hijau di badan objek yang mau disimpan (rambut, wajah, baju).';
+      el('qjbr').style.display = ''; lukisKuas(); el('qjbr').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el('qjst').textContent = 'Coret rambut, wajah, dan baju.';
       muatAI();
     } catch (e) { el('qjst').textContent = 'Foto tidak bisa dibaca, coba foto lain.'; }
   }
-  function kuas(m) { BR.mode = m; el('qjbk').classList.toggle('on', m === 1); el('qjbh').classList.toggle('on', m === 0); }
   function goresan(x, g, warna) {
     x.strokeStyle = warna; x.lineWidth = g.w; x.lineCap = x.lineJoin = 'round'; x.beginPath();
     g.p.forEach(function (p, i) { x[i ? 'lineTo' : 'moveTo'](p[0], p[1]); });
@@ -223,7 +221,7 @@ function qrisJbKlien() {
     c.clearRect(0, 0, cv.width, cv.height);
     c.globalAlpha = BR.hasil ? 0.18 : 1; c.drawImage(BR.kecil, 0, 0); c.globalAlpha = 1;
     if (BR.hasil) c.drawImage(BR.hasil, 0, 0, cv.width, cv.height);
-    BR.garis.concat(BR.aktif || []).forEach(function (g) { goresan(c, g, g.m ? 'rgba(34,197,94,.6)' : 'rgba(239,68,68,.6)'); });
+    BR.garis.concat(BR.aktif || []).forEach(function (g) { goresan(c, g, 'rgba(34,197,94,.55)'); });
   }
   // peta coretan: 1 = simpan, 2 = buang
   function benih(w, h) {
@@ -292,20 +290,18 @@ function qrisJbKlien() {
     cv.onpointerdown = function (e) {
       if (!BR || BR.aktif) return;
       cv.setPointerCapture(e.pointerId);
-      BR.aktif = { m: BR.mode, w: +el('qjbu').value * cv.width / cv.getBoundingClientRect().width, p: [at(e)], id: e.pointerId }; lukis(lukisKuas);
+      BR.aktif = { m: 1, w: +el('qjbu').value * cv.width / cv.getBoundingClientRect().width, p: [at(e)], id: e.pointerId }; lukis(lukisKuas);
     };
     cv.onpointermove = function (e) { if (BR && BR.aktif && BR.aktif.id === e.pointerId) { BR.aktif.p.push(at(e)); lukis(lukisKuas); } };
     cv.onpointerup = cv.onpointercancel = function (e) {
       if (!BR || !BR.aktif || BR.aktif.id !== e.pointerId) return;
       BR.garis.push(BR.aktif); BR.aktif = null; pindai();
     };
-    el('qjbk').onclick = function () { kuas(1); };
-    el('qjbh').onclick = function () { kuas(0); };
     el('qjbx').onclick = function () { if (!BR) return; BR.garis = []; BR.hasil = null; BR.no++; lukisKuas(); };
     el('qjbo').onclick = function () {
       if (!BR || !BR.hasil) return toast('Coret dulu objek yang mau disimpan');
       foto = pangkas(BR.hasil); FX = {}; ADJ.forEach(function (m) { delete m.foto; }); aktif = 'foto';
-      el('qjbr').style.display = 'none'; el('qjst').textContent = 'Geser foto, tarik tombol bulat untuk ukuran.'; draw();
+      el('qjbr').style.display = 'none'; el('qjst').textContent = ''; draw();
       el('qjcv').scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
   }
@@ -458,9 +454,8 @@ function qrisJbKlien() {
     el('qjv').onclick = function (e) { var b = e.target.closest('button'); if (b) pick(+b.dataset.i); };
     el('qjfile').onchange = function () { load(this.files[0]); this.value = ''; };
     el('qjfoto').onchange = function () { muatFoto(this.files[0]); this.value = ''; };
-    el('qjtutup').onchange = function () { lukis(draw); };
     siapKuas();
-    el('qjfb').onclick = function () { el('qjfoto').click(); };
+    el('qjcs').onclick = function () { el('qjcw').style.display = 'none'; el('qjcv').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
     el('qjei').oninput = function () {
       var k = this.dataset.k, f = F.filter(function (x) { return x[0] === k; })[0], s = limit(this.value, f);
       if (s !== this.value) { this.value = s; toast('Batas teks tercapai'); }
@@ -509,8 +504,22 @@ function qrisJbKlien() {
   }
   window.qjView = function () {
     setTimeout(init);
-    return '<div class="cols two"><div class="panel"><canvas id="qjcv" style="display:block;margin:0 auto;max-width:100%;max-height:72vh;width:auto;height:auto;touch-action:pan-y;border-radius:10px"></canvas><p class="mut" style="margin:8px 0 0">Sentuh teks, QR, atau foto lalu geser. Tombol bulat mengubah ukuran, pensil untuk mengedit.</p><div id="qjed" style="display:none;gap:8px;margin-top:8px"><textarea class="in" id="qjei" rows="1" style="flex:1;height:auto;padding:10px 13px"></textarea><button type="button" class="btn" id="qjok">Selesai</button></div><input type="file" accept="image/*" id="qjfoto" hidden><button type="button" class="btn" id="qjfb" style="width:100%;margin-top:8px">Upload foto kamu</button><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="qjtutup">Tutup karakter asli di belakang foto</label><div id="qjbr" style="display:none;margin-top:10px"><canvas id="qjbc" style="display:block;margin:0 auto;max-width:100%;max-height:60vh;touch-action:none;border-radius:10px;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/20px 20px"></canvas><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn" id="qjbk" style="border-bottom:4px solid #22c55e">Coret simpan</button><button type="button" class="btn" id="qjbh" style="border-bottom:4px solid #ef4444">Coret buang</button><button type="button" class="btn" id="qjbx">Ulang</button><button type="button" class="btn" id="qjbo">Pakai hasil</button></div><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px">Ukuran kuas<input type="range" id="qjbu" min="8" max="50" value="20" style="flex:1"></label></div><p class="mut" id="qjst" style="margin:6px 0 0"></p><p class="mut" style="margin:10px 0">Coba scan hasilnya dan cek nama penerima sebelum dibagikan.</p><button type="button" class="btn" id="qjdl">Unduh poster</button></div><div class="panel"><div class="f"><label>Template</label><div class="seg" id="qjv">' + TPL.map(function (t, i) { return '<button type="button" data-i="' + i + '">V' + (i + 1) + '</button>'; }).join('') +
-      '</div></div><div class="f"><label>Foto QRIS</label><input type="file" accept="image/*" id="qjfile" hidden><button type="button" class="btn" style="width:100%" onclick="document.getElementById(\'qjfile\').click()">Upload foto QRIS</button></div><div class="f" id="qjcw" style="display:none"><label>Cubit untuk perbesar atau perkecil, geser untuk memposisikan</label><canvas id="qjcr" style="width:100%;touch-action:none;border-radius:10px"></canvas></div><div id="qjf"></div></div></div>';
+    var css = '#qj{max-width:560px;margin:0 auto}#qj .tp{display:flex;gap:8px;margin-bottom:12px}#qj .tp button{flex:1;padding:10px 0;border:1px solid #8884;border-radius:10px;background:none;color:inherit;font:600 13px inherit;cursor:pointer}' +
+      '#qj .tp button.on{background:linear-gradient(135deg,#f43f5e,#be123c);border-color:transparent;color:#fff;box-shadow:0 4px 14px #e11d4855}' +
+      '#qj .sh{margin-top:12px;padding:12px;border:1px solid #8883;border-radius:16px;background:#8881}#qj .sh b{display:block;margin-bottom:8px}' +
+      '#qj .br{display:flex;gap:8px;margin-top:10px}#qj .br button,#qj .go{flex:1;padding:12px;border-radius:12px;border:1px solid #8884;background:none;color:inherit;font:700 14px inherit;cursor:pointer}' +
+      '#qj .br .pr,#qj .go{background:linear-gradient(135deg,#f43f5e,#be123c);border-color:transparent;color:#fff}#qj .go{display:block;width:100%;margin-top:14px}#qj input[type=range]{accent-color:#22c55e;flex:1}';
+    return '<style>' + css + '</style><div class="panel" id="qj"><div class="tp" id="qjv">' + TPL.map(function (t, i) { return '<button type="button" data-i="' + i + '">V' + (i + 1) + '</button>'; }).join('') +
+      '</div><canvas id="qjcv" style="display:block;margin:0 auto;max-width:100%;max-height:72vh;width:auto;height:auto;touch-action:pan-y;border-radius:14px;box-shadow:0 10px 30px #0005"></canvas>' +
+      '<p class="mut" style="margin:10px 0 0;text-align:center">Tekan teks, QR, atau karakter untuk mengedit.</p>' +
+      '<div id="qjed" class="sh" style="display:none;gap:8px"><textarea class="in" id="qjei" rows="1" style="flex:1;height:auto;padding:10px 13px"></textarea><button type="button" class="btn" id="qjok">Selesai</button></div>' +
+      '<div class="sh" id="qjcw" style="display:none"><b>Atur posisi QRIS</b><canvas id="qjcr" style="display:block;width:100%;max-width:320px;margin:0 auto;touch-action:none;border-radius:12px"></canvas><button type="button" class="go" id="qjcs">Selesai</button></div>' +
+      '<div class="sh" id="qjbr" style="display:none"><b>Coret objek yang mau disimpan</b><canvas id="qjbc" style="display:block;margin:0 auto;max-width:100%;max-height:60vh;touch-action:none;border-radius:12px;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/20px 20px"></canvas>' +
+      '<label class="mut" style="display:flex;gap:10px;align-items:center;margin-top:10px">Ukuran kuas<input type="range" id="qjbu" min="8" max="50" value="22"></label>' +
+      '<div class="br"><button type="button" id="qjbx">Ulang</button><button type="button" class="pr" id="qjbo">Pakai hasil</button></div></div>' +
+      '<p class="mut" id="qjst" style="margin:8px 0 0;text-align:center"></p>' +
+      '<input type="file" accept="image/*" id="qjfile" hidden><input type="file" accept="image/*" id="qjfoto" hidden><div id="qjf" hidden></div>' +
+      '<button type="button" class="go" id="qjdl">Unduh poster</button><p class="mut" style="margin:8px 0 0;text-align:center">Scan hasilnya dan cek nama penerima sebelum dibagikan.</p></div>';
   };
 }
 
