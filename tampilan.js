@@ -171,23 +171,6 @@ function qrisJbKlien() {
       x.clip(); x.drawImage(bg, 0, 0);
     }), 0, 0, W, Ht);
   }
-  // cadangan kalau model AI gagal dimuat: hapus latar polos dari tepi
-  function hapusPolos(cv) {
-    var x = cv.getContext('2d'), w = cv.width, h = cv.height, im = x.getImageData(0, 0, w, h), d = im.data;
-    var sudut = [0, w - 1, (h - 1) * w, h * w - 1], rata = [0, 1, 2].map(function (n) { return sudut.reduce(function (t, i) { return t + d[i * 4 + n]; }, 0) / 4; });
-    var lihat = new Uint8Array(w * h), q = [], i;
-    for (i = 0; i < w; i++) q.push(i, (h - 1) * w + i);
-    for (i = 0; i < h; i++) q.push(i * w, i * w + w - 1);
-    while (q.length) {
-      i = q.pop(); if (lihat[i]) continue; lihat[i] = 1;
-      var j = Math.hypot(d[i * 4] - rata[0], d[i * 4 + 1] - rata[1], d[i * 4 + 2] - rata[2]);
-      if (j > 70) continue;
-      if (j > 40) { d[i * 4 + 3] = d[i * 4 + 3] * (j - 40) / 30; continue; }
-      d[i * 4 + 3] = 0;
-      if (i % w) q.push(i - 1); if (i % w < w - 1) q.push(i + 1); if (i >= w) q.push(i - w); if (i < w * (h - 1)) q.push(i + w);
-    }
-    x.putImageData(im, 0, 0); return cv;
-  }
   function kanvas(im) {
     var s = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
     c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c;
@@ -205,23 +188,126 @@ function qrisJbKlien() {
       im.onload = function () { URL.revokeObjectURL(u); ok(im); }; im.onerror = no; im.src = u;
     });
   }
+  // penghapus latar dengan coretan: hijau = disimpan, merah = dibuang, lalu dipindai
+  var BR = null, AI = null;
+  function muatAI() {
+    if (!AI) AI = (async function () {
+      var base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+      var m = await import(base + '/vision_bundle.mjs');
+      var fs = await m.FilesetResolver.forVisionTasks(base + '/wasm');
+      return m.InteractiveSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite' }, outputConfidenceMasks: true, outputCategoryMask: false });
+    })().catch(function () { AI = null; return null; });
+    return AI;
+  }
   async function muatFoto(file) {
     if (!file) return;
-    var st = el('qjst'), hasil;
-    st.textContent = 'Menghapus latar belakang... pertama kali bisa agak lama.';
     try {
-      var asal = kanvas(await bitmap(file));
+      var asal = kanvas(await bitmap(file)), k = Math.min(1, 600 / Math.max(asal.width, asal.height));
+      var kecil = document.createElement('canvas'); kecil.width = Math.round(asal.width * k); kecil.height = Math.round(asal.height * k);
+      kecil.getContext('2d').drawImage(asal, 0, 0, kecil.width, kecil.height);
+      BR = { asal: asal, kecil: kecil, garis: [], mode: 1, hasil: null, aktif: null, no: 0 };
+      var cv = el('qjbc'); cv.width = kecil.width; cv.height = kecil.height;
+      el('qjbr').style.display = ''; kuas(1); lukisKuas(); el('qjbr').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el('qjst').textContent = 'Coret hijau di badan objek yang mau disimpan (rambut, wajah, baju).';
+      muatAI();
+    } catch (e) { el('qjst').textContent = 'Foto tidak bisa dibaca, coba foto lain.'; }
+  }
+  function kuas(m) { BR.mode = m; el('qjbk').classList.toggle('on', m === 1); el('qjbh').classList.toggle('on', m === 0); }
+  function goresan(x, g, warna) {
+    x.strokeStyle = warna; x.lineWidth = g.w; x.lineCap = x.lineJoin = 'round'; x.beginPath();
+    g.p.forEach(function (p, i) { x[i ? 'lineTo' : 'moveTo'](p[0], p[1]); });
+    x.lineTo(g.p[g.p.length - 1][0] + 0.1, g.p[g.p.length - 1][1]); x.stroke();
+  }
+  function lukisKuas() {
+    var cv = el('qjbc'), c = cv.getContext('2d');
+    c.clearRect(0, 0, cv.width, cv.height);
+    c.globalAlpha = BR.hasil ? 0.18 : 1; c.drawImage(BR.kecil, 0, 0); c.globalAlpha = 1;
+    if (BR.hasil) c.drawImage(BR.hasil, 0, 0, cv.width, cv.height);
+    BR.garis.concat(BR.aktif || []).forEach(function (g) { goresan(c, g, g.m ? 'rgba(34,197,94,.6)' : 'rgba(239,68,68,.6)'); });
+  }
+  // peta coretan: 1 = simpan, 2 = buang
+  function benih(w, h) {
+    var t = document.createElement('canvas'); t.width = w; t.height = h; var x = t.getContext('2d'), S = new Uint8Array(w * h);
+    BR.garis.forEach(function (g) {
+      x.clearRect(0, 0, w, h); goresan(x, g, '#000');
+      var d = x.getImageData(0, 0, w, h).data;
+      for (var i = 0; i < S.length; i++) if (d[i * 4 + 3] > 120) S[i] = g.m ? 1 : 2;
+    });
+    return S;
+  }
+  // cadangan tanpa AI: dua sisi menyebar dari coretan dan bertemu di tepi warna
+  function sebar(S, w, h) {
+    var d = BR.kecil.getContext('2d').getImageData(0, 0, w, h).data, L = new Uint8Array(S), B = [], i, n;
+    for (i = 0; i < 442; i++) B.push([]);
+    // tepi atas dan samping dianggap latar
+    for (i = 0; i < w; i++) if (!L[i]) L[i] = 2;
+    for (i = 0; i < h; i++) { if (!L[i * w]) L[i * w] = 2; if (!L[i * w + w - 1]) L[i * w + w - 1] = 2; }
+    function coba(a) {
+      [a % w ? a - 1 : -1, a % w < w - 1 ? a + 1 : -1, a - w, a + w].forEach(function (b) {
+        if (b < 0 || b >= w * h || L[b]) return;
+        var c = Math.round(Math.hypot(d[a * 4] - d[b * 4], d[a * 4 + 1] - d[b * 4 + 1], d[a * 4 + 2] - d[b * 4 + 2]));
+        B[c].push(a, b);
+      });
+    }
+    for (i = 0; i < w * h; i++) if (L[i]) coba(i);
+    for (n = 0; n < 442; n++) while (B[n].length) {
+      var b = B[n].pop(), a = B[n].pop();
+      if (L[b]) continue;
+      L[b] = L[a]; coba(b); n = 0;
+    }
+    return L;
+  }
+  async function pindai() {
+    if (!BR.garis.some(function (g) { return g.m; })) { BR.hasil = null; lukisKuas(); return; }
+    var sesi = BR, no = ++BR.no, w = BR.kecil.width, h = BR.kecil.height;
+    el('qjst').textContent = 'Memindai objek...';
+    var seg = await muatAI();
+    await new Promise(function (ok) { setTimeout(ok, 30); });
+    if (sesi !== BR || no !== BR.no) return;
+    var S = benih(w, h), A = new Uint8ClampedArray(w * h), i, pakaiAI = false;
+    if (seg) {
       try {
-        var lib = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm');
-        var blob = await new Promise(function (ok) { asal.toBlob(ok, 'image/png'); });
-        hasil = kanvas(await bitmap(await (lib.default || lib.removeBackground)(blob)));
-        st.textContent = 'Latar terhapus. Geser foto, tarik tombol bulat untuk ukuran.';
-      } catch (e) {
-        hasil = hapusPolos(asal);
-        st.textContent = 'Penghapus AI gagal dimuat, dipakai mode latar polos.';
-      }
-      foto = pangkas(hasil); FX = {}; ADJ.forEach(function (m) { delete m.foto; }); aktif = 'foto'; draw();
-    } catch (e) { st.textContent = 'Foto tidak bisa dibaca, coba foto lain.'; }
+        var titik = [];
+        BR.garis.forEach(function (g) { if (g.m) g.p.forEach(function (p) { titik.push({ x: p[0] / w, y: p[1] / h }); }); });
+        var res = seg.segment(BR.kecil, { scribble: titik }), mk = res.confidenceMasks[0], data = mk.getAsFloat32Array(), mw = mk.width, mh = mk.height;
+        for (i = 0; i < A.length; i++) A[i] = (data[Math.floor((i / w | 0) * mh / h) * mw + Math.floor(i % w * mw / w)] - 0.3) * 640;
+        res.close(); pakaiAI = true;
+      } catch (e) {}
+    }
+    if (!pakaiAI) { var L = sebar(S, w, h); for (i = 0; i < A.length; i++) A[i] = L[i] === 1 ? 255 : 0; }
+    for (i = 0; i < A.length; i++) if (S[i]) A[i] = S[i] === 1 ? 255 : 0;
+    var m = document.createElement('canvas'); m.width = w; m.height = h;
+    var mx = m.getContext('2d'), im = mx.createImageData(w, h);
+    for (i = 0; i < A.length; i++) im.data[i * 4 + 3] = (A[i] * 4 + (A[i - 1] | 0) + (A[i + 1] | 0) + (A[i - w] | 0) + (A[i + w] | 0)) / 8;
+    mx.putImageData(im, 0, 0);
+    var o = document.createElement('canvas'); o.width = BR.asal.width; o.height = BR.asal.height;
+    var x = o.getContext('2d'); x.drawImage(BR.asal, 0, 0); x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, o.width, o.height);
+    BR.hasil = o; lukisKuas();
+    el('qjst').textContent = (pakaiAI ? 'Selesai dipindai AI.' : 'Model AI gagal dimuat, dipindai dari warna dan tepi.') + ' Tambah coretan kalau belum pas, lalu tekan Pakai hasil.';
+  }
+  function siapKuas() {
+    BR = null;
+    var cv = el('qjbc');
+    function at(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+    cv.onpointerdown = function (e) {
+      if (!BR || BR.aktif) return;
+      cv.setPointerCapture(e.pointerId);
+      BR.aktif = { m: BR.mode, w: +el('qjbu').value * cv.width / cv.getBoundingClientRect().width, p: [at(e)], id: e.pointerId }; lukis(lukisKuas);
+    };
+    cv.onpointermove = function (e) { if (BR && BR.aktif && BR.aktif.id === e.pointerId) { BR.aktif.p.push(at(e)); lukis(lukisKuas); } };
+    cv.onpointerup = cv.onpointercancel = function (e) {
+      if (!BR || !BR.aktif || BR.aktif.id !== e.pointerId) return;
+      BR.garis.push(BR.aktif); BR.aktif = null; pindai();
+    };
+    el('qjbk').onclick = function () { kuas(1); };
+    el('qjbh').onclick = function () { kuas(0); };
+    el('qjbx').onclick = function () { if (!BR) return; BR.garis = []; BR.hasil = null; BR.no++; lukisKuas(); };
+    el('qjbo').onclick = function () {
+      if (!BR || !BR.hasil) return toast('Coret dulu objek yang mau disimpan');
+      foto = pangkas(BR.hasil); FX = {}; ADJ.forEach(function (m) { delete m.foto; }); aktif = 'foto';
+      el('qjbr').style.display = 'none'; el('qjst').textContent = 'Geser foto, tarik tombol bulat untuk ukuran.'; draw();
+      el('qjcv').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
   }
   function sunting(k) {
     if (k === 'qr') return el('qjfile').click();
@@ -234,7 +320,7 @@ function qrisJbKlien() {
   // tombol bulat di kiri (ukuran), tombol pensil di kanan (edit)
   function tombol(sisi) {
     var r = rectOf(aktif), m = adj(aktif), cv = el('qjcv'), t = 16 * skala();
-    var x = r[0] + r[2] / 2 + m.x + sisi * (r[2] * m.s / 2 + t * 0.6), y = r[1] + r[3] / 2 + m.y;
+    var x = r[0] + r[2] / 2 + m.x + sisi * (r[2] * m.s / 2 + t * 0.6), y = r[1] + r[3] / 2 + m.y - r[3] * m.s / 2;
     return [Math.max(t, Math.min(cv.dataset.w - t, x)), Math.max(t, Math.min(cv.dataset.h - t, y))];
   }
   function kena_(p, g) { return Math.hypot(p[0] - g[0], p[1] - g[1]) < 24 * skala(); }
@@ -373,6 +459,7 @@ function qrisJbKlien() {
     el('qjfile').onchange = function () { load(this.files[0]); this.value = ''; };
     el('qjfoto').onchange = function () { muatFoto(this.files[0]); this.value = ''; };
     el('qjtutup').onchange = function () { lukis(draw); };
+    siapKuas();
     el('qjfb').onclick = function () { el('qjfoto').click(); };
     el('qjei').oninput = function () {
       var k = this.dataset.k, f = F.filter(function (x) { return x[0] === k; })[0], s = limit(this.value, f);
@@ -422,7 +509,7 @@ function qrisJbKlien() {
   }
   window.qjView = function () {
     setTimeout(init);
-    return '<div class="cols two"><div class="panel"><canvas id="qjcv" style="display:block;margin:0 auto;max-width:100%;max-height:72vh;width:auto;height:auto;touch-action:pan-y;border-radius:10px"></canvas><p class="mut" style="margin:8px 0 0">Sentuh teks, QR, atau foto lalu geser. Tombol bulat mengubah ukuran, pensil untuk mengedit.</p><div id="qjed" style="display:none;gap:8px;margin-top:8px"><textarea class="in" id="qjei" rows="1" style="flex:1;height:auto;padding:10px 13px"></textarea><button type="button" class="btn" id="qjok">Selesai</button></div><input type="file" accept="image/*" id="qjfoto" hidden><button type="button" class="btn" id="qjfb" style="width:100%;margin-top:8px">Upload foto kamu (latar otomatis dihapus)</button><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="qjtutup">Tutup karakter asli di belakang foto</label><p class="mut" id="qjst" style="margin:6px 0 0"></p><p class="mut" style="margin:10px 0">Coba scan hasilnya dan cek nama penerima sebelum dibagikan.</p><button type="button" class="btn" id="qjdl">Unduh poster</button></div><div class="panel"><div class="f"><label>Template</label><div class="seg" id="qjv">' + TPL.map(function (t, i) { return '<button type="button" data-i="' + i + '">V' + (i + 1) + '</button>'; }).join('') +
+    return '<div class="cols two"><div class="panel"><canvas id="qjcv" style="display:block;margin:0 auto;max-width:100%;max-height:72vh;width:auto;height:auto;touch-action:pan-y;border-radius:10px"></canvas><p class="mut" style="margin:8px 0 0">Sentuh teks, QR, atau foto lalu geser. Tombol bulat mengubah ukuran, pensil untuk mengedit.</p><div id="qjed" style="display:none;gap:8px;margin-top:8px"><textarea class="in" id="qjei" rows="1" style="flex:1;height:auto;padding:10px 13px"></textarea><button type="button" class="btn" id="qjok">Selesai</button></div><input type="file" accept="image/*" id="qjfoto" hidden><button type="button" class="btn" id="qjfb" style="width:100%;margin-top:8px">Upload foto kamu</button><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="qjtutup">Tutup karakter asli di belakang foto</label><div id="qjbr" style="display:none;margin-top:10px"><canvas id="qjbc" style="display:block;margin:0 auto;max-width:100%;max-height:60vh;touch-action:none;border-radius:10px;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/20px 20px"></canvas><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn" id="qjbk" style="border-bottom:4px solid #22c55e">Coret simpan</button><button type="button" class="btn" id="qjbh" style="border-bottom:4px solid #ef4444">Coret buang</button><button type="button" class="btn" id="qjbx">Ulang</button><button type="button" class="btn" id="qjbo">Pakai hasil</button></div><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px">Ukuran kuas<input type="range" id="qjbu" min="8" max="50" value="20" style="flex:1"></label></div><p class="mut" id="qjst" style="margin:6px 0 0"></p><p class="mut" style="margin:10px 0">Coba scan hasilnya dan cek nama penerima sebelum dibagikan.</p><button type="button" class="btn" id="qjdl">Unduh poster</button></div><div class="panel"><div class="f"><label>Template</label><div class="seg" id="qjv">' + TPL.map(function (t, i) { return '<button type="button" data-i="' + i + '">V' + (i + 1) + '</button>'; }).join('') +
       '</div></div><div class="f"><label>Foto QRIS</label><input type="file" accept="image/*" id="qjfile" hidden><button type="button" class="btn" style="width:100%" onclick="document.getElementById(\'qjfile\').click()">Upload foto QRIS</button></div><div class="f" id="qjcw" style="display:none"><label>Cubit untuk perbesar atau perkecil, geser untuk memposisikan</label><canvas id="qjcr" style="width:100%;touch-action:none;border-radius:10px"></canvas></div><div id="qjf"></div></div></div>';
   };
 }
