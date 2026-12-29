@@ -361,15 +361,15 @@ function qrisJbKlien() {
     i.value = val[k] || a[5]; el('qjed').style.display = 'flex'; i.focus(); i.select();
   }
   function skala() { var cv = el('qjcv'); var w = cv.dataset.w || cv.width; return w / (cv.getBoundingClientRect().width || w); }
-  // elemen biasa: tombol bulat (ukuran) dan pensil (edit). Foto: tombol hapus di sebelah pensil.
+  // elemen biasa: tombol bulat (ukuran) di kiri, pensil (edit) di kanan. Foto: hapus di ujung kiri.
   function tombol(sisi) {
     var r = rectOf(aktif), m = adj(aktif), cv = el('qjcv'), t = 16 * skala();
     var dx = sisi * (r[2] * m.s / 2 + t * 0.6), dy = -r[3] * m.s / 2, co = Math.cos(sudut(m)), si = Math.sin(sudut(m));
     var x = r[0] + r[2] / 2 + m.x + dx * co - dy * si, y = r[1] + r[3] / 2 + m.y + dx * si + dy * co;
     return [Math.max(t, Math.min(cv.dataset.w - t, x)), Math.max(t, Math.min(cv.dataset.h - t, y))];
   }
-  function posPensil() { var p = tombol(1); if (aktif === 'foto') p[0] = Math.max(p[0], 50 * skala()); return p; }
-  function posHapus() { var p = posPensil(); return [p[0] - 34 * skala(), p[1]]; }
+  function posPensil() { return tombol(1); }
+  function posHapus() { return tombol(-1); }
   function kena_(p, g, r) { return Math.hypot(p[0] - g[0], p[1] - g[1]) < (r || 24) * skala(); }
   function diGagang(p) { return !!aktif && aktif !== 'foto' && kena_(p, tombol(-1)); }
   function diPensil(p) { return !!aktif && kena_(p, posPensil(), aktif === 'foto' ? 17 : 24); }

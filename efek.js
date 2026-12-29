@@ -99,8 +99,14 @@ html:root[data-theme=dark] body header .wm{color:#ff8c9a;background:linear-gradi
 html:root[data-theme=dark] body header .mark{box-shadow:0 0 0 1px rgba(255,120,138,.75),0 0 10px rgba(255,20,50,.28)!important}
 html:root[data-theme=light] body header .mark{box-shadow:0 0 0 1px rgba(37,99,235,.55),0 0 12px rgba(56,189,248,.55)!important}
 @media(prefers-reduced-motion:reduce){html:root[data-theme=dark] body::before{animation:none}}
+
+/* ===== Mode gelap: video latar tembus sampai paling atas, header baru berlatar saat digulir ===== */
+html:root[data-theme=dark] body header{transition:background-color .25s}
+html:root[data-theme=dark]:not(.fxgulir) body header{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root[data-theme=dark].fxgulir body header{background:rgba(10,1,3,.38)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important}
 </style>
 <div id="fxl" aria-hidden="true"><em></em><video src="/loading.mp4?v=3" muted autoplay playsinline webkit-playsinline preload="auto"></video><b>AlzTools</b></div><div id="fxs" aria-hidden="true"></div>
+<script>(function(){var h=document.documentElement;function cek(){h.classList.toggle('fxgulir',window.scrollY>8)}addEventListener('scroll',cek,{passive:true});cek()})()</script>
 <script>(function(){var d=document,h=d.documentElement,l=d.getElementById('fxl'),s=d.getElementById('fxs'),v=l.querySelector('video'),x=0,bg=d.getElementById('fxbg');
 var rumah=window.ALZ_HOME,sudah=false;try{if(rumah){sudah=localStorage.getItem('alz_intro')==='1';localStorage.setItem('alz_intro','1')}else localStorage.removeItem('alz_intro')}catch(_){}
 v.muted=true;if(sudah){x=1;v.removeAttribute('src');v.load();l.remove();play(bg)}else h.classList.add('fxwait');
