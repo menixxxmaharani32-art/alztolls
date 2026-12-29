@@ -139,17 +139,67 @@ function qrisJbKlien() {
     return A;
   }
   function mulus(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
-  // pinggiran: kikis sisa latar, lembutkan, lalu campur cahaya template di tepinya
+  // tepi helai rambut: tiap piksel di sekitar garis potong dibandingkan dengan warna orang dan warna latar di dekatnya
+  function helai(c, mk) {
+    var w = c.width, h = c.height, n = w * h, u = Math.max(w, h) / 700, x = c.getContext('2d');
+    var im = x.getImageData(0, 0, w, h), d = im.data, md = mk.getContext('2d').getImageData(0, 0, w, h).data;
+    var P = new Float32Array(n), i, k;
+    for (i = 0; i < n; i++) P[i] = md[i * 4 + 3] / 255;
+    var dalam = buramAlpha(P, w, h, Math.max(3, Math.round(6 * u))), luar = buramAlpha(P, w, h, Math.max(6, Math.round(14 * u)));
+    var R = Math.max(12, Math.round(30 * u));
+    function contoh(pasti) {
+      var W = new Float32Array(n), j, t;
+      for (j = 0; j < n; j++) W[j] = pasti(j) ? 1 : 0;
+      var hasil = [buramAlpha(W, w, h, R)];
+      for (t = 0; t < 3; t++) {
+        var C = new Float32Array(n);
+        for (j = 0; j < n; j++) C[j] = W[j] * d[j * 4 + t];
+        hasil.push(buramAlpha(C, w, h, R));
+      }
+      return hasil;
+    }
+    var F = contoh(function (j) { return dalam[j] > 0.97; }), B = contoh(function (j) { return luar[j] < 0.03; });
+    for (i = 0; i < n; i++) {
+      var a = P[i];
+      if (dalam[i] <= 0.97 && luar[i] >= 0.004) {
+        var wf = F[0][i], wb = B[0][i];
+        if (wf > 0.002 && wb > 0.002) {
+          var atas = 0, bawah = 0, f = [], b = [];
+          for (k = 0; k < 3; k++) {
+            f[k] = F[k + 1][i] / wf; b[k] = B[k + 1][i] / wb;
+            atas += (d[i * 4 + k] - b[k]) * (f[k] - b[k]); bawah += (f[k] - b[k]) * (f[k] - b[k]);
+          }
+          // warna orang dan latar harus cukup beda; kalau mirip, ikut hasil coretan
+          var yakin = mulus(22, 75, Math.sqrt(bawah)), av = mulus(0.1, 0.9, atas / (bawah || 1));
+          // di luar coretan hanya boleh sedikit melebar; di dalamnya jangan sampai wajah ikut terkikis
+          if (P[i] < 0.5) av *= mulus(0.02, 0.2, luar[i]); else av = Math.max(av, mulus(0.55, 0.9, dalam[i]));
+          a += (av - a) * yakin;
+          // buang pantulan warna latar lama di helai tipis
+          if (a > 0 && a < 0.98) for (k = 0; k < 3; k++) d[i * 4 + k] += (f[k] - d[i * 4 + k]) * (1 - a) * yakin;
+        }
+      } else a = dalam[i] > 0.97 ? Math.max(a, 0.99) : 0;
+      d[i * 4 + 3] = a * 255;
+    }
+    // buang bintik lepas: yang disimpan hanya yang tersambung ke badan atau helai rambut
+    var sambung = new Uint8Array(n), antre = new Int32Array(n), kepala = 0, ekor = 0;
+    for (i = 0; i < n; i++) if (dalam[i] > 0.97) { sambung[i] = 1; antre[ekor++] = i; }
+    function ikut(j) { if (!sambung[j] && d[j * 4 + 3] > 40) { sambung[j] = 1; antre[ekor++] = j; } }
+    while (kepala < ekor) { i = antre[kepala++]; if (i % w) ikut(i - 1); if (i % w < w - 1) ikut(i + 1); if (i >= w) ikut(i - w); if (i < n - w) ikut(i + w); }
+    for (i = 0; i < n; i++) if (!sambung[i] && d[i * 4 + 3] > 40) d[i * 4 + 3] = 0;
+    x.putImageData(im, 0, 0);
+    return c;
+  }
+  function mulus(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+  // cahaya template hanya disapukan tipis di tepi; bentuk helai tidak diubah
   function haluskan(warna) {
     var w = foto.width, h = foto.height, u = Math.max(w, h) / 700, c = kanvasKosong(w, h), x = c.getContext('2d');
     x.drawImage(foto, 0, 0);
     var im = x.getImageData(0, 0, w, h), d = im.data, A = new Float32Array(w * h), i, t;
     for (i = 0; i < A.length; i++) A[i] = d[i * 4 + 3] / 255;
-    var tipis = buramAlpha(A, w, h, Math.max(3, Math.round(4.5 * u))), lebar = buramAlpha(A, w, h, Math.max(6, Math.round(11 * u)));
+    var lebar = buramAlpha(A, w, h, Math.max(3, Math.round(5 * u)));
     var R = parseInt(warna.slice(1, 3), 16), G = parseInt(warna.slice(3, 5), 16), B = parseInt(warna.slice(5, 7), 16);
     for (i = 0; i < A.length; i++) {
-      d[i * 4 + 3] = 255 * Math.min(A[i], mulus(0.46, 0.97, tipis[i]));
-      t = 0.82 * (1 - mulus(0.55, 0.99, lebar[i]));
+      t = 0.3 * (1 - mulus(0.45, 0.95, lebar[i]));
       d[i * 4] += (R - d[i * 4]) * t; d[i * 4 + 1] += (G - d[i * 4 + 1]) * t; d[i * 4 + 2] += (B - d[i * 4 + 2]) * t;
     }
     x.putImageData(im, 0, 0);
@@ -164,8 +214,7 @@ function qrisJbKlien() {
     x.globalCompositeOperation = 'source-atop';
     var g = x.createLinearGradient(0, h * 0.45, 0, h); g.addColorStop(0, L.t + '00'); g.addColorStop(1, L.t + '80'); x.fillStyle = g; x.fillRect(0, 0, w, h);
     // lampu utama dari satu sisi, pantulan lebih lembut dari sisi lain
-    x.globalAlpha = 0.85; x.drawImage(tepi(halus, L.r, L.sisi, 9 * u), 0, 0);
-    x.globalAlpha = 0.45; x.drawImage(tepi(halus, L.c, -L.sisi, 6 * u), 0, 0); x.globalAlpha = 1;
+    x.globalAlpha = 0.3; x.drawImage(tepi(halus, L.r, L.sisi, 4 * u), 0, 0); x.globalAlpha = 1;
     // ujung bawah menyatu dengan desain
     g = x.createLinearGradient(0, h * 0.87, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
     x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, h * 0.87, w, h * 0.13);
@@ -175,9 +224,10 @@ function qrisJbKlien() {
     g = y.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, L.c + '80'); g.addColorStop(0.5, L.c + '38'); g.addColorStop(1, L.c + '00');
     y.fillStyle = g; y.fillRect(-1, -1, 2, 2); y.restore();
     // pendar mengikuti bentuk tubuh: lebar dan tipis, lalu rapat
-    y.shadowColor = L.c; y.shadowBlur = 60 * u; y.drawImage(a, p, p);
-    y.shadowBlur = 18 * u; y.drawImage(a, p, p);
-    y.shadowColor = 'transparent'; y.drawImage(a, p, p);
+    // bayangannya saja yang digambar di sini, supaya helai tipis tidak menebal
+    var jauh = b.width * 2;
+    y.save(); y.globalAlpha = 0.7; y.shadowColor = L.c; y.shadowBlur = 55 * u; y.shadowOffsetX = jauh; y.drawImage(a, p - jauh, p); y.restore();
+    y.drawImage(a, p, p);
     return FX[v] = { cv: b, p: p };
   }
   // P2 = bilah pengganti coretan buram pada template: [x, y, w, h, miring]
@@ -207,7 +257,7 @@ function qrisJbKlien() {
     if (!foto) return;
     var r = H[v], W = bg.naturalWidth, Ht = bg.naturalHeight;
     var f = fotoFx(), s = Math.min(r[2] / foto.width, r[3] / foto.height);
-    place(c, 'foto', function () { c.drawImage(f.cv, r[0] + (r[2] - foto.width * s) / 2 - f.p * s, r[1] + r[3] - foto.height * s - f.p * s, f.cv.width * s, f.cv.height * s); });
+    place(c, 'foto', function () { c.imageSmoothingQuality = 'high'; c.drawImage(f.cv, r[0] + (r[2] - foto.width * s) / 2 - f.p * s, r[1] + r[3] - foto.height * s - f.p * s, f.cv.width * s, f.cv.height * s); });
     // bingkai dan kartu template tetap di depan foto
     c.drawImage(lapisan('depan', S, function (x) {
       x.beginPath();
@@ -327,8 +377,10 @@ function qrisJbKlien() {
     for (i = 0; i < A.length; i++) im.data[i * 4 + 3] = (A[i] * 4 + (A[i - 1] | 0) + (A[i + 1] | 0) + (A[i - w] | 0) + (A[i + w] | 0)) / 8;
     mx.putImageData(im, 0, 0);
     var o = document.createElement('canvas'); o.width = BR.asal.width; o.height = BR.asal.height;
-    var x = o.getContext('2d'); x.drawImage(BR.asal, 0, 0); x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, o.width, o.height);
-    BR.hasil = o; lukisKuas();
+    var x = o.getContext('2d'); x.drawImage(BR.asal, 0, 0);
+    var mb = document.createElement('canvas'); mb.width = o.width; mb.height = o.height;
+    var mbx = mb.getContext('2d'); mbx.imageSmoothingQuality = 'high'; mbx.drawImage(m, 0, 0, o.width, o.height);
+    BR.hasil = helai(o, mb); lukisKuas();
     el('qjst').textContent = (pakaiAI ? 'Selesai dipindai AI.' : 'Model AI gagal dimuat, dipindai dari warna dan tepi.') + ' Tambah coretan kalau belum pas, lalu tekan Pakai hasil.';
   }
   function siapKuas() {
