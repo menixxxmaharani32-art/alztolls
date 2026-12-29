@@ -340,11 +340,9 @@ function qrisJbKlien() {
   // peta coretan: 1 = simpan, 2 = buang
   function benih(w, h) {
     var t = document.createElement('canvas'); t.width = w; t.height = h; var x = t.getContext('2d'), S = new Uint8Array(w * h);
-    BR.garis.forEach(function (g) {
-      x.clearRect(0, 0, w, h); goresan(x, g, '#000');
-      var d = x.getImageData(0, 0, w, h).data;
-      for (var i = 0; i < S.length; i++) if (d[i * 4 + 3] > 120) S[i] = g.m ? 1 : 2;
-    });
+    BR.garis.forEach(function (g) { goresan(x, g, '#000'); });
+    var d = x.getImageData(0, 0, w, h).data;
+    for (var i = 0; i < S.length; i++) if (d[i * 4 + 3] > 120) S[i] = 1;
     return S;
   }
   // cadangan tanpa AI: dua sisi menyebar dari coretan dan bertemu di tepi warna
@@ -392,11 +390,9 @@ function qrisJbKlien() {
     var mx = m.getContext('2d'), im = mx.createImageData(w, h);
     for (i = 0; i < A.length; i++) im.data[i * 4 + 3] = (A[i] * 4 + (A[i - 1] | 0) + (A[i + 1] | 0) + (A[i - w] | 0) + (A[i + w] | 0)) / 8;
     mx.putImageData(im, 0, 0);
-    var o = document.createElement('canvas'); o.width = BR.asal.width; o.height = BR.asal.height;
-    var x = o.getContext('2d'); x.drawImage(BR.asal, 0, 0);
-    var mb = document.createElement('canvas'); mb.width = o.width; mb.height = o.height;
-    var mbx = mb.getContext('2d'); mbx.imageSmoothingQuality = 'high'; mbx.drawImage(m, 0, 0, o.width, o.height);
-    BR.hasil = helai(o, mb); lukisKuas();
+    var pv = document.createElement('canvas'); pv.width = w; pv.height = h;
+    var px = pv.getContext('2d'); px.drawImage(BR.kecil, 0, 0); px.globalCompositeOperation = 'destination-in'; px.drawImage(m, 0, 0);
+    BR.mask = m; BR.hasil = pv; BR.sibuk = false; lukisKuas();
     el('qjst').textContent = (pakaiAI ? 'Selesai dipindai AI.' : 'Model AI gagal dimuat, dipindai dari warna dan tepi.') + ' Tambah coretan kalau belum pas, lalu tekan Pakai hasil.';
   }
   function siapKuas() {
@@ -404,22 +400,51 @@ function qrisJbKlien() {
     var cv = el('qjbc');
     function at(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
     cv.onpointerdown = function (e) {
-      if (!BR || BR.aktif) return;
+      if (!BR || BR.aktif || BR.proses) return;
+      clearTimeout(BR.tunda); BR.no++;
       cv.setPointerCapture(e.pointerId);
       BR.aktif = { m: 1, w: +el('qjbu').value * cv.width / cv.getBoundingClientRect().width, p: [at(e)], id: e.pointerId }; lukis(lukisKuas);
     };
     cv.onpointermove = function (e) { if (BR && BR.aktif && BR.aktif.id === e.pointerId) { BR.aktif.p.push(at(e)); lukis(lukisKuas); } };
     cv.onpointerup = cv.onpointercancel = function (e) {
       if (!BR || !BR.aktif || BR.aktif.id !== e.pointerId) return;
-      BR.garis.push(BR.aktif); BR.aktif = null; pindai();
+      BR.garis.push(BR.aktif); BR.aktif = null; BR.sibuk = true; lukisKuas(); BR.tunda = setTimeout(pindai, 500);
     };
-    el('qjbx').onclick = function () { if (!BR) return; BR.garis = []; BR.hasil = null; BR.no++; lukisKuas(); };
-    el('qjbo').onclick = function () {
+    el('qjbx').onclick = function () { if (!BR || BR.proses) return; clearTimeout(BR.tunda); BR.sibuk = false; BR.garis = []; BR.hasil = null; BR.no++; lukisKuas(); };
+    el('qjbo').onclick = async function () {
+      if (BR && (BR.sibuk || BR.proses)) return toast('Tunggu sebentar, masih diproses');
       if (!BR || !BR.hasil) return toast('Coret dulu objek yang mau disimpan');
-      foto = pangkas(BR.hasil); FX = {}; ADJ.forEach(function (m) { delete m.foto; }); aktif = 'foto';
-      el('qjbr').style.display = 'none'; el('qjst').textContent = ''; draw();
-      el('qjcv').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var sesi = BR, tb = this; sesi.proses = true; tb.disabled = true; tb.textContent = 'Memproses...';
+      var o = document.createElement('canvas'); o.width = sesi.asal.width; o.height = sesi.asal.height; o.getContext('2d').drawImage(sesi.asal, 0, 0);
+      var mb = document.createElement('canvas'); mb.width = o.width; mb.height = o.height;
+      var mx = mb.getContext('2d'); mx.imageSmoothingQuality = 'high'; mx.drawImage(sesi.mask, 0, 0, o.width, o.height);
+      try {
+        await rapikan(o, mb);
+        if (sesi !== BR) return;
+        foto = pangkas(o); FX = {}; ADJ.forEach(function (m) { delete m.foto; }); aktif = 'foto';
+        el('qjbr').style.display = 'none'; el('qjst').textContent = ''; draw();
+        el('qjcv').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (e) { toast('Gagal memproses, coba lagi'); }
+      finally { sesi.proses = false; tb.disabled = false; tb.textContent = 'Pakai hasil'; }
     };
+  }
+  // helai() dijalankan di Worker agar layar tidak membeku; kalau Worker ditolak, jalan biasa
+  function rapikan(o, mb) {
+    var biasa = function () { return new Promise(function (ok) { setTimeout(function () { helai(o, mb); ok(); }, 60); }); };
+    var w = o.width, h = o.height, x = o.getContext('2d');
+    return new Promise(function (ok, no) {
+      var kerja, url;
+      var mundur = function () { if (kerja) kerja.terminate(); biasa().then(ok, no); };
+      try {
+        var isi = buramAlpha.toString() + ';' + mulus.toString() + ';' + helai.toString() +
+          ';onmessage=function(e){var a=e.data,tiru=function(im){return{width:a.w,height:a.h,getContext:function(){return{getImageData:function(){return im},putImageData:function(){}}}}};helai(tiru(a.im),tiru(a.mk));postMessage(a.im,[a.im.data.buffer])}';
+        url = URL.createObjectURL(new Blob([isi], { type: 'text/javascript' }));
+        kerja = new Worker(url);
+        kerja.onmessage = function (e) { x.putImageData(e.data, 0, 0); kerja.terminate(); URL.revokeObjectURL(url); ok(); };
+        kerja.onerror = function (e) { e.preventDefault(); mundur(); };
+        kerja.postMessage({ w: w, h: h, im: x.getImageData(0, 0, w, h), mk: mb.getContext('2d').getImageData(0, 0, w, h) });
+      } catch (e) { mundur(); }
+    });
   }
   function sunting(k) {
     if (k === 'qr') return el('qjfile').click();
