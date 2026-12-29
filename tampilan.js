@@ -253,6 +253,41 @@ function qrisJbKlien() {
     var z = document.createElement('canvas'); z.width = bg.naturalWidth * S; z.height = bg.naturalHeight * S;
     var x = z.getContext('2d'); x.scale(S, S); gambar(x); return (LAP[id] = z);
   }
+  // Hiasan penutup rambut/kepala dan tepi bawah foto, digambar DI ATAS foto.
+  // Satu motif per template: V1 bintang, V2 kristal, V3 gelembung, V4 daun emas, V5 bola energi, V6 tetes air.
+  var WARNA = [['#ffffff', '#5b74e0'], ['#e9d5ff', '#7c4dbe'], ['#ffffff', '#56b4f0'], ['#ffe9a3', '#b8872b'], ['#d9fbff', '#1f5fe0'], ['#ffffff', '#1d6fd6']];
+  function motif(c, x, y, z, a) {
+    var w = WARNA[v], g = c.createRadialGradient(-z * 0.15, -z * 0.2, 0, 0, 0, z * 0.6), i;
+    g.addColorStop(0, w[0]); g.addColorStop(1, w[1]);
+    c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = g; c.strokeStyle = '#fff'; c.lineWidth = z * 0.035; c.lineJoin = 'round';
+    c.shadowColor = v === 4 ? '#38bdf8' : 'rgba(10,20,60,.45)'; c.shadowBlur = z * 0.14;
+    var isi = function () { c.fill(); c.shadowColor = 'transparent'; c.stroke(); };
+    c.beginPath();
+    if (v === 0) { for (i = 0; i < 10; i++) { var rr = z * (i % 2 ? 0.27 : 0.55), t = i * Math.PI / 5 - Math.PI / 2; c.lineTo(rr * Math.cos(t), rr * Math.sin(t)); } c.closePath(); isi(); }
+    else if (v === 1) { [[0, -0.6], [0.34, -0.15], [0.2, 0.45], [-0.2, 0.45], [-0.34, -0.15]].forEach(function (q) { c.lineTo(q[0] * z, q[1] * z); }); c.closePath(); isi(); c.beginPath(); c.moveTo(0, -z * 0.6); c.lineTo(0, z * 0.45); c.stroke(); }
+    else if (v === 3) { [-1, 0, 1].forEach(function (n) { c.save(); c.rotate(n * 0.75); c.beginPath(); c.moveTo(0, z * 0.4); c.quadraticCurveTo(-z * 0.34, 0, 0, -z * 0.6); c.quadraticCurveTo(z * 0.34, 0, 0, z * 0.4); isi(); c.restore(); }); }
+    else if (v === 5) { c.moveTo(0, -z * 0.6); c.bezierCurveTo(z * 0.2, -z * 0.25, z * 0.42, 0, z * 0.42, z * 0.15); c.arc(0, z * 0.15, z * 0.42, 0, Math.PI); c.bezierCurveTo(-z * 0.42, 0, -z * 0.2, -z * 0.25, 0, -z * 0.6); isi(); }
+    else { c.arc(0, 0, z * 0.48, 0, 7); isi(); c.beginPath(); c.arc(0, 0, z * 0.3, 3.5, 4.6); c.lineWidth = z * 0.07; c.stroke(); if (v === 4) { c.beginPath(); c.ellipse(0, 0, z * 0.62, z * 0.2, -0.5, 0, 7); c.lineWidth = z * 0.04; c.stroke(); } }
+    c.restore();
+  }
+  // lebar kepala dibaca dari bagian atas foto yang sudah dipangkas
+  function kepala() {
+    if (foto.kpl) return foto.kpl;
+    var w = foto.width, h = Math.max(1, Math.round(foto.height * 0.22)), d = foto.getContext('2d').getImageData(0, 0, w, h).data, a = w, b = 0, x, y;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 60) { a = Math.min(a, x); b = Math.max(b, x); }
+    return (foto.kpl = b > a ? [a, b] : [0, w]);
+  }
+  function hias(c) {
+    var r = H[v], s = Math.min(r[2] / foto.width, r[3] / foto.height), w = foto.width * s, x = r[0] + (r[2] - w) / 2, y = r[1] + r[3] - foto.height * s;
+    var k = kepala(), kw = (k[1] - k[0]) * s, d = TPL[v].q[0] > r[0] ? -1 : 1; // -1 = kiri, 1 = kanan (lawan letak QRIS)
+    var z = Math.min(kw * 0.4, r[2] * 0.25), tx = x + (k[0] + k[1]) / 2 * s + d * kw * 0.27, ty = y + z * 0.45;
+    motif(c, tx + d * z * 0.45, ty + z * 0.5, z * 0.6, d * 0.45);
+    motif(c, tx - d * z * 0.55, ty - z * 0.12, z * 0.55, -d * 0.35);
+    motif(c, tx, ty, z, d * 0.2);
+    // bawah foto: deretan kecil yang menutup garis potongan
+    var n = 7, b = Math.min(w, r[2]) / n;
+    for (var i = 0; i < n; i++) motif(c, x + (w - b * n) / 2 + b * (i + 0.5), r[1] + r[3] - b * (i % 2 ? 0.25 : 0.4), b * (i % 2 ? 1.05 : 1.3), (i - 3) * 0.12);
+  }
   function gambarFoto(c, S) {
     if (!foto) return;
     var r = H[v], W = bg.naturalWidth, Ht = bg.naturalHeight;
@@ -267,6 +302,7 @@ function qrisJbKlien() {
       });
       x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(bersih, 0, 0);
     }), 0, 0, W, Ht);
+    place(c, 'foto', function () { hias(c); });
   }
   function kanvas(im) {
     var s = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
