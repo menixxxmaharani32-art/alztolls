@@ -120,17 +120,52 @@ function qrisJbKlien() {
     x.globalCompositeOperation = 'destination-out'; x.drawImage(lubang, 0, 0); x.drawImage(lubang, 0, 0);
     return t;
   }
+  // blur kotak dua arah pada alpha saja (tanpa ctx.filter, jadi jalan juga di iPhone)
+  function buramAlpha(A, w, h, r) {
+    function jalan(src, n, baris, langkah, lompat) {
+      var o = new Float32Array(src.length), i, j, s, awal;
+      for (j = 0; j < baris; j++) {
+        awal = j * lompat; s = 0;
+        for (i = 0; i <= r && i < n; i++) s += src[awal + i * langkah];
+        for (i = 0; i < n; i++) {
+          o[awal + i * langkah] = s / (2 * r + 1);
+          if (i + r + 1 < n) s += src[awal + (i + r + 1) * langkah];
+          if (i - r >= 0) s -= src[awal + (i - r) * langkah];
+        }
+      }
+      return o;
+    }
+    for (var k = 0; k < 2; k++) A = jalan(jalan(A, w, h, 1, w), h, w, w, 1);
+    return A;
+  }
+  function mulus(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+  // pinggiran: kikis sisa latar, lembutkan, lalu campur cahaya template di tepinya
+  function haluskan(warna) {
+    var w = foto.width, h = foto.height, u = Math.max(w, h) / 700, c = kanvasKosong(w, h), x = c.getContext('2d');
+    x.drawImage(foto, 0, 0);
+    var im = x.getImageData(0, 0, w, h), d = im.data, A = new Float32Array(w * h), i, t;
+    for (i = 0; i < A.length; i++) A[i] = d[i * 4 + 3] / 255;
+    var tipis = buramAlpha(A, w, h, Math.max(3, Math.round(4.5 * u))), lebar = buramAlpha(A, w, h, Math.max(6, Math.round(11 * u)));
+    var R = parseInt(warna.slice(1, 3), 16), G = parseInt(warna.slice(3, 5), 16), B = parseInt(warna.slice(5, 7), 16);
+    for (i = 0; i < A.length; i++) {
+      d[i * 4 + 3] = 255 * Math.min(A[i], mulus(0.46, 0.97, tipis[i]));
+      t = 0.82 * (1 - mulus(0.55, 0.99, lebar[i]));
+      d[i * 4] += (R - d[i * 4]) * t; d[i * 4 + 1] += (G - d[i * 4 + 1]) * t; d[i * 4 + 2] += (B - d[i * 4 + 2]) * t;
+    }
+    x.putImageData(im, 0, 0);
+    return c;
+  }
   // efek dihitung sekali per template supaya geser tetap ringan
   function fotoFx() {
     if (FX[v]) return FX[v];
     var L = CAHAYA[v], w = foto.width, h = foto.height, u = Math.max(w, h) / 700, p = Math.round(110 * u);
-    var a = kanvasKosong(w, h), x = a.getContext('2d'); x.drawImage(foto, 0, 0);
+    var halus = haluskan(L.c), a = kanvasKosong(w, h), x = a.getContext('2d'); x.drawImage(halus, 0, 0);
     // warna latar memantul halus di bagian bawah badan
     x.globalCompositeOperation = 'source-atop';
     var g = x.createLinearGradient(0, h * 0.45, 0, h); g.addColorStop(0, L.t + '00'); g.addColorStop(1, L.t + '80'); x.fillStyle = g; x.fillRect(0, 0, w, h);
     // lampu utama dari satu sisi, pantulan lebih lembut dari sisi lain
-    x.globalAlpha = 0.85; x.drawImage(tepi(foto, L.r, L.sisi, 9 * u), 0, 0);
-    x.globalAlpha = 0.45; x.drawImage(tepi(foto, L.c, -L.sisi, 6 * u), 0, 0); x.globalAlpha = 1;
+    x.globalAlpha = 0.85; x.drawImage(tepi(halus, L.r, L.sisi, 9 * u), 0, 0);
+    x.globalAlpha = 0.45; x.drawImage(tepi(halus, L.c, -L.sisi, 6 * u), 0, 0); x.globalAlpha = 1;
     // ujung bawah menyatu dengan desain
     g = x.createLinearGradient(0, h * 0.87, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
     x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, h * 0.87, w, h * 0.13);
