@@ -253,31 +253,20 @@ function qrisJbKlien() {
     var z = document.createElement('canvas'); z.width = bg.naturalWidth * S; z.height = bg.naturalHeight * S;
     var x = z.getContext('2d'); x.scale(S, S); gambar(x); return (LAP[id] = z);
   }
-  // Objek penutup milik template (TIDAK menempel pada foto): diam di tempat, di atas foto,
-  // di sisi yang berlawanan dengan QRIS. Menutupi helai rambut dan badan yang terpotong.
-  // Titik = [jarak dari tepi luar, tinggi], keduanya perbandingan terhadap area foto H.
-  var TUTUP = [
-    [[0, -0.12], [0.83, -0.12], [0.72, 0.05], [0.56, 0.19], [0.32, 0.31], [0.09, 0.33], [0, 0.25]],
-    [[0, 0.56], [0.2, 0.56], [0.36, 0.64], [0.4, 0.76], [0.33, 0.88], [0.3, 0.95], [0.56, 0.98], [0.56, 1.02], [0, 1.02]]
-  ];
-  var WARNA = ['#3f57c6', '#7a5a9e', '#63b8ee', '#34508f', '#0f3f9e', '#1458b8'];
+  // Penutup pojok: diambil dari latar bersih template itu sendiri, tepinya memudar (tanpa garis potong).
+  // Selalu di pojok poster pada sisi berlawanan QRIS, tidak mengikuti posisi foto. [y pojok, lebar, tinggi]
   function tutup(c, S) {
-    var r = H[v], W = bg.naturalWidth, Ht = bg.naturalHeight, kiri = TPL[v].q[0] > r[0];
-    c.drawImage(lapisan('tutup', S, function (x) {
-      TUTUP.forEach(function (t) {
-        var p = t.map(function (q) { return [q[0] ? (kiri ? r[0] + q[0] * r[2] : r[0] + r[2] - q[0] * r[2]) : (kiri ? 0 : W), r[1] + q[1] * r[3]]; });
-        var jalur = function () {
-          x.beginPath(); x.moveTo(p[0][0], p[0][1]);
-          for (var i = 1; i < p.length - 1; i++) x.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2);
-          x.lineTo(p[p.length - 1][0], p[p.length - 1][1]); x.closePath();
-        };
-        x.save(); jalur(); x.shadowColor = 'rgba(10,15,50,.45)'; x.shadowBlur = 14; x.fillStyle = WARNA[v]; x.fill(); x.shadowColor = 'transparent';
-        x.clip(); x.globalAlpha = 0.35; x.drawImage(bersih, 0, 0); x.globalAlpha = 0.3; x.fillStyle = '#fff';
-        for (var j = 0; j * 22 < Ht; j++) for (var i = 0; i * 22 < W; i++) { x.beginPath(); x.arc(i * 22 + (j % 2) * 11, j * 22, 3.5, 0, 7); x.fill(); }
-        x.restore();
-        jalur(); x.strokeStyle = '#fff'; x.lineWidth = 4; x.stroke();
-      });
-    }), 0, 0, W, Ht);
+    var W = bg.naturalWidth, Ht = bg.naturalHeight, x0 = TPL[v].q[0] > H[v][0] ? 0 : W;
+    [[0, 0.36, 0.36], [Ht, 0.34, 0.46]].forEach(function (p, n) {
+      c.drawImage(lapisan('pojok' + n, S, function (x) {
+        x.drawImage(bersih, 0, 0);
+        x.globalCompositeOperation = 'destination-in';
+        x.translate(x0, p[0]); x.scale(W * p[1], Ht * p[2]);
+        var g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+        g.addColorStop(0, '#000'); g.addColorStop(0.62, '#000'); g.addColorStop(0.82, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = g; x.fillRect(-2, -2, 4, 4);
+      }), 0, 0, W, Ht);
+    });
   }
   function gambarFoto(c, S) {
     if (!foto) return;
