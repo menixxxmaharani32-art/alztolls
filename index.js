@@ -31,6 +31,13 @@ app.use(async (req, res, next) => {
   } catch (e) { fail(res, e); }
 });
 
+// Templat QRIS JB dikirim terpisah agar halaman utama ringan dan gambarnya tersimpan di peramban
+const QJ = require('./aset').QJ;
+app.get('/qj/:n.webp', (req, res, next) => {
+  if (!Object.prototype.hasOwnProperty.call(QJ, req.params.n)) return next();
+  res.set('Cache-Control', 'private, max-age=604800').type('image/webp').send(Buffer.from(QJ[req.params.n], 'base64'));
+});
+
 require('./backend-admin')(app);
 require('./backend-fitur')(app);
 
