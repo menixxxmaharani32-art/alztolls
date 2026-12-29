@@ -90,6 +90,7 @@ function qrisJbKlien() {
     cv.width = (a[3] + p * 2) * 3; cv.height = (a[4] + p * 2) * 3;
     var c = cv.getContext('2d'); c.scale(3, 3); c.translate(p - a[1], p - a[2]);
     if (a[0] === 'atas' || a[0] === 'samping') { a = a.slice(); a[7] = '#fff'; a[11] = {}; }
+    if (v === 5 && a[0] === 'metode') { a = a.slice(); a[7] = '#fff'; a[11] = {}; }
     text(c, s, a);
     return SPR[id] = { s: s, cv: cv, p: p };
   }
@@ -98,7 +99,7 @@ function qrisJbKlien() {
   var K = [[[484,290,562,678],[0,905,300,175],[0,990,1080,90]], [[505,300,560,540],[0,925,1080,155]], [[26,240,420,430],[444,525,291,180],[0,75,450,135]],
     [[44,170,376,455],[0,640,736,96]], [[388,200,348,340],[0,480,736,256],[388,30,348,120]], [[44,160,336,480],[385,420,351,130],[0,625,736,111],[0,0,360,140]]];
   var WARNA = ['#8fa8ff', '#c79bff', '#7fdcff', '#bcd4ff', '#3fb4ff', '#6fd0ff'];
-  var foto = null, FX = {}, ekspor = false;
+  var foto = null, FX = {}, LTR = {}, ekspor = false;
 
   // efek dihitung sekali per template supaya geser tetap ringan
   function fotoFx() {
@@ -113,31 +114,28 @@ function qrisJbKlien() {
     y.shadowColor = '#fff'; y.shadowBlur = 7; y.drawImage(a, p, p);
     return FX[v] = { cv: b, p: p };
   }
-  // P2 = panel tajam pengganti area template yang buram: [x, y, w, h, radius]
-  var P2 = [[[478,70,110,46,20],[1018,72,58,174,22],[466,110,566,102,18],[712,192,266,52,26]], [[486,62,540,72,36],[488,138,546,150,22],[-30,936,314,128,30]],
-    [[-30,28,142,34,17],[-30,84,126,36,18],[-30,140,108,34,17],[96,74,548,100,30],[218,168,304,36,18],[458,578,254,100,16],[572,696,146,76,24]],
-    [[180,6,556,42,21],[70,116,332,70,20]], [[374,60,340,66,14],[374,130,340,52,14],[56,522,366,70,14],[160,590,156,40,20]],
-    [[-30,20,176,44,22],[-30,76,142,44,22],[-30,130,114,42,21],[66,118,292,62,31],[386,430,344,96,16],[56,566,322,128,16],[98,491,220,40,20,1]]];
+  // P2 = bilah pengganti coretan buram pada template: [x, y, w, h, miring]
+  var P2 = [[[478,112,566,90,26]], [[492,68,530,64,0]], [], [], [[374,60,340,66,0],[60,524,340,64,0]], []];
   // [terang atas, gelap bawah] mengikuti warna tiap template
   var T2 = [['#5b78e6','#2f3f9c'], ['#8d72ad','#56407a'], ['#6fc8ff','#2a8fe8'], ['#54699e','#33456f'], ['#1f5fc4','#0a1f5c'], ['#2a78e8','#0b2f8a']];
   function kotak(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
   function panel(c) {
-    var t = TPL[v];
     P2[v].forEach(function (b) {
-      // teks gelap diberi panel terang, teks terang diberi panel warna template
-      var gelap = !!b[5] || t.f.some(function (a) {
-        var x = a[1] + a[3] / 2, y = a[2] + a[4] / 2, h = String(a[7]).slice(1);
-        if (h.length === 3) h = h.replace(/./g, '$&$&');
-        var n = parseInt(h, 16);
-        return x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3] && (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 < 140 && !(a[11] && a[11].s);
-      });
-      var g = c.createLinearGradient(0, b[1], 0, b[1] + b[3]);
-      g.addColorStop(0, gelap ? '#ffffff' : T2[v][0]); g.addColorStop(1, gelap ? '#dbe8fb' : T2[v][1]);
-      c.save(); c.shadowColor = 'rgba(8,15,50,.35)'; c.shadowBlur = 16; c.shadowOffsetY = 8;
-      kotak(c, b[0], b[1], b[2], b[3], b[4]); c.fillStyle = g; c.fill(); c.shadowColor = 'transparent';
-      c.lineWidth = 2.5; c.strokeStyle = gelap ? T2[v][0] : 'rgba(255,255,255,.75)'; c.stroke();
-      kotak(c, b[0] + 8, b[1] + 5, b[2] - 16, Math.max(4, b[3] * 0.18), b[3] * 0.09); c.fillStyle = 'rgba(255,255,255,.16)'; c.fill(); c.restore();
+      var x = b[0], y = b[1], w = b[2], h = b[3], m = b[4];
+      var g = c.createLinearGradient(x, 0, x + w, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.12, T2[v][1]); g.addColorStop(0.88, T2[v][1]); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.save(); c.beginPath(); c.moveTo(x + m, y); c.lineTo(x + w, y); c.lineTo(x + w - m, y + h); c.lineTo(x, y + h); c.closePath();
+      c.fillStyle = g; c.fill(); c.clip();
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x + w * 0.12, y, w * 0.76, 2); c.fillRect(x + w * 0.12, y + h - 2, w * 0.76, 2); c.restore();
     });
+  }
+  // lapisan diam digambar sekali lalu dipakai ulang supaya geser tidak lag
+  var LAP = {};
+  function lapisan(nama, S, gambar) {
+    var id = nama + v + '|' + S + '|' + bg.src.length;
+    if (LAP[id]) return LAP[id];
+    var z = document.createElement('canvas'); z.width = bg.naturalWidth * S; z.height = bg.naturalHeight * S;
+    var x = z.getContext('2d'); x.scale(S, S); gambar(x); return (LAP[id] = z);
   }
   // latar baru yang tajam untuk menutup karakter asli
   function latar(r) {
@@ -160,16 +158,18 @@ function qrisJbKlien() {
     if (r[0] + w < bg.naturalWidth) pudar(w, 0, w - 36, 0);
     return z;
   }
-  function gambarFoto(c) {
+  function gambarFoto(c, S) {
     if (!foto) return;
-    var r = H[v];
-    c.drawImage(latar(r), r[0], r[1]);
+    var r = H[v], W = bg.naturalWidth, Ht = bg.naturalHeight;
+    if (el('qjtutup').checked) c.drawImage(LTR[v] || (LTR[v] = latar(r)), r[0], r[1]);
     var f = fotoFx(), s = Math.min(r[2] / foto.width, r[3] / foto.height);
     place(c, 'foto', function () { c.drawImage(f.cv, r[0] + (r[2] - foto.width * s) / 2 - f.p * s, r[1] + r[3] - foto.height * s - f.p * s, f.cv.width * s, f.cv.height * s); });
-    K[v].forEach(function (k) {
-      c.save(); c.beginPath(); if (c.roundRect) c.roundRect(k[0], k[1], k[2], k[3], 22); else c.rect(k[0], k[1], k[2], k[3]);
-      c.clip(); c.drawImage(bg, 0, 0); c.restore();
-    });
+    // bingkai template tetap di depan foto
+    c.drawImage(lapisan('depan', S, function (x) {
+      x.beginPath();
+      K[v].forEach(function (k) { if (x.roundRect) x.roundRect(k[0], k[1], k[2], k[3], 14); else x.rect(k[0], k[1], k[2], k[3]); });
+      x.clip(); x.drawImage(bg, 0, 0);
+    }), 0, 0, W, Ht);
   }
   // cadangan kalau model AI gagal dimuat: hapus latar polos dari tepi
   function hapusPolos(cv) {
@@ -244,16 +244,17 @@ function qrisJbKlien() {
   function draw() {
     var cv = el('qjcv'); if (!cv || !bg.complete || !bg.naturalWidth) return;
     var t = TPL[v];
-    if (cv.width !== bg.naturalWidth * 2 || cv.height !== bg.naturalHeight * 2) { cv.width = bg.naturalWidth * 2; cv.height = bg.naturalHeight * 2; }
+    var S = ekspor ? 2 : (bg.naturalWidth < 900 ? 1.5 : 1);
+    if (cv.width !== Math.round(bg.naturalWidth * S) || cv.height !== Math.round(bg.naturalHeight * S)) { cv.width = Math.round(bg.naturalWidth * S); cv.height = Math.round(bg.naturalHeight * S); }
     cv.dataset.w = bg.naturalWidth; cv.dataset.h = bg.naturalHeight;
     cv.dataset.ready = '1';
     var c = cv.getContext('2d');
-    c.setTransform(2, 0, 0, 2, 0, 0); c.imageSmoothingQuality = 'high';
+    c.setTransform(S, 0, 0, S, 0, 0); c.imageSmoothingQuality = ekspor ? 'high' : 'low';
     c.drawImage(bg, 0, 0);
-    gambarFoto(c);
-    panel(c);
+    gambarFoto(c, S);
+    if (P2[v].length) c.drawImage(lapisan('bilah', S, panel), 0, 0, bg.naturalWidth, bg.naturalHeight);
     var q = t.q, m = Math.min(q[2], q[3]);
-    if (qr) place(c, 'qr', function () { c.imageSmoothingQuality = 'high'; c.drawImage(qr, q[0] + (q[2] - m) / 2 + 6, q[1] + (q[3] - m) / 2 + 6, m - 12, m - 12); });
+    if (qr) place(c, 'qr', function () { c.drawImage(qr, q[0] + (q[2] - m) / 2 + 6, q[1] + (q[3] - m) / 2 + 6, m - 12, m - 12); });
     else text(c, 'Upload QRIS', [0, q[0], q[1] + q[3] / 2 - 30, q[2], 60, '', 'Fredoka', '#8a8f99', '', 'c', 0]);
     t.f.forEach(function (a) { var s = val[a[0]]; var o = sprite(s && s.trim() ? s : a[5], a); place(c, a[0], function () { c.drawImage(o.cv, a[1] - o.p, a[2] - o.p, a[3] + o.p * 2, a[4] + o.p * 2); }); });
     if (ekspor) return;
@@ -336,7 +337,7 @@ function qrisJbKlien() {
     qr = qr || document.createElement('canvas'); qr.width = qr.height = 900;
     qr.getContext('2d').drawImage(cv, 0, 0, 900, 900);
     c.strokeStyle = '#22d3ee'; c.lineWidth = 4; c.strokeRect(2, 2, 596, 596);
-    draw();
+    lukis(draw);
   }
   function load(file) {
     if (!file) return;
@@ -371,6 +372,7 @@ function qrisJbKlien() {
     el('qjv').onclick = function (e) { var b = e.target.closest('button'); if (b) pick(+b.dataset.i); };
     el('qjfile').onchange = function () { load(this.files[0]); this.value = ''; };
     el('qjfoto').onchange = function () { muatFoto(this.files[0]); this.value = ''; };
+    el('qjtutup').onchange = function () { lukis(draw); };
     el('qjfb').onclick = function () { el('qjfoto').click(); };
     el('qjei').oninput = function () {
       var k = this.dataset.k, f = F.filter(function (x) { return x[0] === k; })[0], s = limit(this.value, f);
@@ -420,7 +422,7 @@ function qrisJbKlien() {
   }
   window.qjView = function () {
     setTimeout(init);
-    return '<div class="cols two"><div class="panel"><canvas id="qjcv" style="display:block;margin:0 auto;max-width:100%;max-height:72vh;width:auto;height:auto;touch-action:pan-y;border-radius:10px"></canvas><p class="mut" style="margin:8px 0 0">Sentuh teks, QR, atau foto lalu geser. Tombol bulat mengubah ukuran, pensil untuk mengedit.</p><div id="qjed" style="display:none;gap:8px;margin-top:8px"><textarea class="in" id="qjei" rows="1" style="flex:1;height:auto;padding:10px 13px"></textarea><button type="button" class="btn" id="qjok">Selesai</button></div><input type="file" accept="image/*" id="qjfoto" hidden><button type="button" class="btn" id="qjfb" style="width:100%;margin-top:8px">Upload foto kamu (latar otomatis dihapus)</button><p class="mut" id="qjst" style="margin:6px 0 0"></p><p class="mut" style="margin:10px 0">Coba scan hasilnya dan cek nama penerima sebelum dibagikan.</p><button type="button" class="btn" id="qjdl">Unduh poster</button></div><div class="panel"><div class="f"><label>Template</label><div class="seg" id="qjv">' + TPL.map(function (t, i) { return '<button type="button" data-i="' + i + '">V' + (i + 1) + '</button>'; }).join('') +
+    return '<div class="cols two"><div class="panel"><canvas id="qjcv" style="display:block;margin:0 auto;max-width:100%;max-height:72vh;width:auto;height:auto;touch-action:pan-y;border-radius:10px"></canvas><p class="mut" style="margin:8px 0 0">Sentuh teks, QR, atau foto lalu geser. Tombol bulat mengubah ukuran, pensil untuk mengedit.</p><div id="qjed" style="display:none;gap:8px;margin-top:8px"><textarea class="in" id="qjei" rows="1" style="flex:1;height:auto;padding:10px 13px"></textarea><button type="button" class="btn" id="qjok">Selesai</button></div><input type="file" accept="image/*" id="qjfoto" hidden><button type="button" class="btn" id="qjfb" style="width:100%;margin-top:8px">Upload foto kamu (latar otomatis dihapus)</button><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="qjtutup">Tutup karakter asli di belakang foto</label><p class="mut" id="qjst" style="margin:6px 0 0"></p><p class="mut" style="margin:10px 0">Coba scan hasilnya dan cek nama penerima sebelum dibagikan.</p><button type="button" class="btn" id="qjdl">Unduh poster</button></div><div class="panel"><div class="f"><label>Template</label><div class="seg" id="qjv">' + TPL.map(function (t, i) { return '<button type="button" data-i="' + i + '">V' + (i + 1) + '</button>'; }).join('') +
       '</div></div><div class="f"><label>Foto QRIS</label><input type="file" accept="image/*" id="qjfile" hidden><button type="button" class="btn" style="width:100%" onclick="document.getElementById(\'qjfile\').click()">Upload foto QRIS</button></div><div class="f" id="qjcw" style="display:none"><label>Cubit untuk perbesar atau perkecil, geser untuk memposisikan</label><canvas id="qjcr" style="width:100%;touch-action:none;border-radius:10px"></canvas></div><div id="qjf"></div></div></div>';
   };
 }
