@@ -32,8 +32,196 @@ fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8').replace(/\r\n/g, '\n'
   .forEach((v, i, a) => { if (i % 2 === 0) css[v] = a[i + 1].replace(/\n$/, ''); });
 
 // ==================== DASBOR UTAMA ====================
+// Pembuat Logo JB. Dikirim utuh ke peramban, jangan pakai require di dalamnya.
+function logoJbKlien() {
+  var W = 1080, asal, kecil, foto, mask, garis = [], aktif, AI, no = 0, sibuk = false;
+  var el = function (i) { return document.getElementById(i); };
+  function baru(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function muatAI() {
+    if (!AI) AI = (async function () {
+      var base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+      var m = await import(base + '/vision_bundle.mjs');
+      return m.InteractiveSegmenter.createFromOptions(await m.FilesetResolver.forVisionTasks(base + '/wasm'), { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite' }, outputConfidenceMasks: true, outputCategoryMask: false });
+    })().catch(function (e) { AI = null; throw e; });
+    return AI;
+  }
+  function status(t) { var s = el('ljst'); if (s) s.textContent = t; }
+  function muatFoto(file) {
+    if (!file) return;
+    var im = new Image(), u = URL.createObjectURL(file);
+    im.onload = function () {
+      URL.revokeObjectURL(u);
+      var k = Math.min(1, 900 / Math.max(im.width, im.height));
+      asal = baru(Math.round(im.width * k), Math.round(im.height * k)); asal.getContext('2d').drawImage(im, 0, 0, asal.width, asal.height);
+      k = Math.min(1, 600 / Math.max(asal.width, asal.height));
+      kecil = baru(Math.round(asal.width * k), Math.round(asal.height * k)); kecil.getContext('2d').drawImage(asal, 0, 0, kecil.width, kecil.height);
+      garis = []; mask = null; no++;
+      el('ljbc').width = kecil.width; el('ljbc').height = kecil.height; el('ljbr').style.display = '';
+      lukisKuas(); status('Coret rambut, wajah, dan baju.'); muatAI().catch(function () {});
+    };
+    im.onerror = function () { URL.revokeObjectURL(u); status('Foto tidak bisa dibaca, coba foto lain.'); };
+    im.src = u;
+  }
+  function lukisKuas() {
+    var c = el('ljbc').getContext('2d');
+    c.clearRect(0, 0, kecil.width, kecil.height);
+    c.globalAlpha = mask ? 0.2 : 1; c.drawImage(kecil, 0, 0); c.globalAlpha = 1;
+    if (mask) { var t = baru(kecil.width, kecil.height), x = t.getContext('2d'); x.drawImage(kecil, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0); c.drawImage(t, 0, 0); }
+    c.strokeStyle = 'rgba(34,197,94,.55)'; c.lineCap = c.lineJoin = 'round';
+    garis.forEach(function (g) { c.lineWidth = g.w; c.beginPath(); g.p.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); c.lineTo(g.p[g.p.length - 1][0] + 0.1, g.p[g.p.length - 1][1]); c.stroke(); });
+  }
+  async function pindai() {
+    var n = ++no, w = kecil.width, h = kecil.height, titik = [];
+    garis.forEach(function (g) { g.p.forEach(function (p) { titik.push({ x: p[0] / w, y: p[1] / h }); }); });
+    sibuk = true; status('Memindai objek...');
+    try {
+      var seg = await muatAI(); if (n !== no) return;
+      var res = seg.segment(kecil, { scribble: titik }), mk = res.confidenceMasks[0], d = mk.getAsFloat32Array(), mw = mk.width, mh = mk.height;
+      var m = baru(w, h), x = m.getContext('2d'), im = x.createImageData(w, h);
+      for (var i = 0; i < w * h; i++) im.data[i * 4 + 3] = (d[Math.floor((i / w | 0) * mh / h) * mw + Math.floor(i % w * mw / w)] - 0.3) * 640;
+      res.close(); x.putImageData(im, 0, 0); mask = m; lukisKuas();
+      status('Kalau sudah pas tekan Jadikan vektor, kalau belum tambah coretan.');
+    } catch (e) { status('AI gagal dimuat. Cek internet lalu coret lagi.'); }
+    if (n === no) sibuk = false;
+  }
+  // efek vektor: ratakan warna (bilateral), pertegas warna, lalu beri garis tepi
+  function vektor(c) {
+    var w = c.width, h = c.height, x = c.getContext('2d'), im = x.getImageData(0, 0, w, h), d = im.data;
+    var s = new Uint8ClampedArray(d), r, p, i, j, dx, dy, k;
+    for (p = 0; p < 2; p++) {
+      r = new Uint8ClampedArray(s);
+      for (var y = 0; y < h; y++) for (var q = 0; q < w; q++) {
+        i = (y * w + q) * 4; if (!s[i + 3]) continue;
+        var R = 0, G = 0, B = 0, N = 0;
+        for (dy = -4; dy <= 4; dy += 2) for (dx = -4; dx <= 4; dx += 2) {
+          if (y + dy < 0 || y + dy >= h || q + dx < 0 || q + dx >= w) continue;
+          j = i + (dy * w + dx) * 4;
+          k = s[j + 3] * Math.max(0, 70 - Math.abs(s[j] - s[i]) - Math.abs(s[j + 1] - s[i + 1]) - Math.abs(s[j + 2] - s[i + 2]));
+          R += s[j] * k; G += s[j + 1] * k; B += s[j + 2] * k; N += k;
+        }
+        if (N) { r[i] = R / N; r[i + 1] = G / N; r[i + 2] = B / N; }
+      }
+      s = r;
+    }
+    var L = new Float32Array(w * h);
+    for (i = 0; i < w * h; i++) L[i] = s[i * 4] * .3 + s[i * 4 + 1] * .59 + s[i * 4 + 2] * .11;
+    for (i = 0; i < w * h; i++) {
+      j = i * 4;
+      var l = L[i], t = Math.round(l / 28) * 28, f = (l * .4 + t * .6) / (l || 1);
+      var e = Math.hypot((L[i + 1] || l) - (L[i - 1] || l), (L[i + w] || l) - (L[i - w] || l));
+      var g = 1 - Math.min(.75, Math.max(0, e - 22) / 60);
+      for (k = 0; k < 3; k++) d[j + k] = (l + (s[j + k] - l) * 1.3) * f * g * 1.04;
+    }
+    x.putImageData(im, 0, 0); return c;
+  }
+  function siluet(c, warna) { var t = baru(c.width, c.height), x = t.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = warna; x.fillRect(0, 0, c.width, c.height); return t; }
+  function acak(i) { var v = Math.sin(i * 91.7) * 43758.5; return v - Math.floor(v); }
+  function tulis(c, s, x, y, max, size, font, isi, tepi) {
+    do { c.font = size + 'px "' + font + '",sans-serif'; size -= 2; } while (size > 12 && c.measureText(s).width > max);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    if (tepi) tepi.forEach(function (t) { c.strokeStyle = t[0]; c.lineWidth = t[1]; c.strokeText(s, x, y); });
+    c.fillStyle = isi; c.fillText(s, x, y);
+  }
+  function draw() {
+    var cv = el('ljcv'); if (!cv) return;
+    var c = cv.getContext('2d'), v = function (k) { return el('lj_' + k).value; };
+    var nama = v('nama').toUpperCase(), g = c.createRadialGradient(760, 180, 50, 540, 420, 900), i, a;
+    g.addColorStop(0, '#ff3b3b'); g.addColorStop(.45, '#a3000f'); g.addColorStop(1, '#0d0002');
+    c.fillStyle = g; c.fillRect(0, 0, W, W);
+    // titik halftone
+    c.fillStyle = '#0006';
+    for (var y = 0; y < 640; y += 18) for (var x = (y / 18 % 2) * 9; x < W; x += 18) { c.beginPath(); c.arc(x, y, 5 * (1 - y / 700), 0, 7); c.fill(); }
+    // huruf raksasa di belakang
+    c.save(); c.translate(230, 330); c.rotate(-.12); c.globalAlpha = .85;
+    tulis(c, nama.slice(0, 2), 0, 0, 640, 520, 'Racing Sans One', '#3a0006', [['#fff', 34], ['#c80d1e', 16]]); c.restore();
+    if (foto) {
+      // bayangan foto besar di kanan atas
+      var bw = 620, bh = bw * foto.height / foto.width;
+      c.save(); c.globalAlpha = .5; c.drawImage(foto, 560, 30, bw, bh); c.restore();
+      // stiker utama
+      var k = Math.min(700 / foto.width, 790 / foto.height), fw = foto.width * k, fh = foto.height * k, fx = 500 - fw / 2, fy = 890 - fh;
+      [[18, '#ff1f55'], [7, '#fff']].forEach(function (o) { var s = siluet(foto, o[1]); for (a = 0; a < 24; a++) c.drawImage(s, fx + Math.cos(a / 24 * 6.283) * o[0], fy + Math.sin(a / 24 * 6.283) * o[0], fw, fh); });
+      c.drawImage(foto, fx, fy, fw, fh);
+    } else tulis(c, 'Fotomu di sini', 540, 430, 500, 56, 'Racing Sans One', '#fff');
+    g = c.createLinearGradient(0, 660, 0, W); g.addColorStop(0, '#1000'); g.addColorStop(.6, '#100002ee'); g.addColorStop(1, '#100002');
+    c.fillStyle = g; c.fillRect(0, 660, W, 420);
+    // partikel merah
+    c.save(); c.shadowColor = '#ff1020'; c.shadowBlur = 24; c.fillStyle = '#ff2533';
+    for (i = 0; i < 110; i++) { c.globalAlpha = .35 + acak(i) * .6; c.beginPath(); c.ellipse(acak(i + 7) * W, 760 + acak(i + 3) * 320 - (i % 9 ? 0 : 120), 3 + Math.pow(acak(i + 1), 4) * 24, 2 + acak(i + 2) * 7, -.45, 0, 7); c.fill(); }
+    c.restore();
+    // kotak WhatsApp
+    if (v('wa')) {
+      c.fillStyle = '#222c'; c.beginPath(); c.moveTo(600, 535); c.arcTo(960, 535, 960, 635, 22); c.arcTo(960, 635, 600, 635, 22); c.arcTo(600, 635, 600, 535, 22); c.arcTo(600, 535, 960, 535, 22); c.fill();
+      c.fillStyle = '#25d366'; c.beginPath(); c.arc(646, 585, 30, 0, 7); c.fill();
+      tulis(c, '✆', 646, 587, 50, 40, 'Arial', '#fff');
+      tulis(c, v('label'), 818, 562, 250, 28, 'Racing Sans One', '#fff');
+      tulis(c, v('wa'), 818, 605, 250, 38, 'Russo One', '#fff');
+    }
+    c.save(); c.translate(540, 885); c.rotate(-.05);
+    tulis(c, nama, 0, 0, 800, 230, 'Racing Sans One', '#fff', [['#000', 40], ['#e1121f', 26], ['#111', 9]]);
+    tulis(c, v('atas'), -60, -112, 400, 60, 'Pacifico', '#fff', [['#111', 14]]);
+    tulis(c, v('bawah'), 40, 118, 420, 90, 'Pacifico', '#ff2a36', [['#fff', 18], ['#111', 6]]);
+    c.restore();
+  }
+  async function jadikan(b) {
+    if (sibuk) return toast('Tunggu, masih diproses');
+    if (!mask) return toast('Coret dulu objek yang mau disimpan');
+    b.disabled = true; b.textContent = 'Memproses...';
+    await new Promise(function (ok) { setTimeout(ok, 60); });
+    try {
+      var o = baru(asal.width, asal.height), mb = baru(asal.width, asal.height);
+      o.getContext('2d').drawImage(asal, 0, 0); mb.getContext('2d').drawImage(mask, 0, 0, mb.width, mb.height);
+      window.alzHelai(o, mb);
+      foto = vektor(window.alzPangkas(o));
+      el('ljbr').style.display = 'none'; status(''); draw(); el('ljcv').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e) { toast('Gagal memproses, coba lagi'); }
+    b.disabled = false; b.textContent = 'Jadikan vektor';
+  }
+  async function simpan(b) {
+    if (!foto) return toast('Upload foto dan jadikan vektor dulu');
+    b.disabled = true;
+    try {
+      var r = await fetch('/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cat: 'lain', f: 'logojb', d: el('lj_nama').value }) }), d = await r.json();
+      if (!d.ok) { if (d.limit) limitHit(d.error); else toast(d.error || 'Gagal'); }
+      else { draw(); gDownload(el('ljcv'), 'logo-jb'); okFlash('Berhasil diunduh'); }
+    } catch (e) { toast('Koneksi bermasalah, coba lagi'); }
+    b.disabled = false;
+  }
+  function init() {
+    if (!el('lj')) return;
+    foto = mask = asal = null; garis = []; aktif = null; sibuk = false; no++;
+    if (!el('ljfont')) { var l = document.createElement('link'); l.id = 'ljfont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Pacifico&family=Racing+Sans+One&family=Russo+One&display=swap'; l.onload = function () { ['Pacifico', 'Racing Sans One', 'Russo One'].forEach(function (f) { document.fonts.load('40px "' + f + '"').then(draw); }); }; document.head.appendChild(l); }
+    var cv = el('ljbc');
+    function at(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+    cv.onpointerdown = function (e) { if (aktif) return; no++; sibuk = false; cv.setPointerCapture(e.pointerId); aktif = { w: 22 * cv.width / cv.getBoundingClientRect().width, p: [at(e)], id: e.pointerId }; garis.push(aktif); lukisKuas(); };
+    cv.onpointermove = function (e) { if (aktif && aktif.id === e.pointerId) { aktif.p.push(at(e)); lukisKuas(); } };
+    cv.onpointerup = cv.onpointercancel = function (e) { if (aktif && aktif.id === e.pointerId) { aktif = null; pindai(); } };
+    el('ljfile').onchange = function () { muatFoto(this.files[0]); this.value = ''; };
+    el('ljup').onclick = function () { el('ljfile').click(); };
+    el('ljx').onclick = function () { no++; sibuk = false; garis = []; mask = null; lukisKuas(); };
+    el('ljok').onclick = function () { jadikan(this); };
+    el('ljdl').onclick = function () { simpan(this); };
+    el('ljf').oninput = draw;
+    draw();
+  }
+  window.ljView = function () {
+    setTimeout(init);
+    var F = [['nama', 'Nama store', 'NAMAMU', 12], ['atas', 'Teks kecil atas', 'You Know', 18], ['bawah', 'Teks bawah', 'store', 16], ['label', 'Label WA', 'WhatsApp Real', 18], ['wa', 'Nomor WA', '08xxxxxxxxxx', 16]];
+    var btn = 'width:100%;margin-top:10px';
+    return '<div class="panel" id="lj" style="max-width:560px;width:100%;margin:0 auto;box-sizing:border-box">' +
+      '<canvas id="ljcv" width="1080" height="1080" style="display:block;width:100%;border-radius:14px"></canvas>' +
+      '<button type="button" class="btn" id="ljup" style="' + btn + '">Upload foto</button><input type="file" accept="image/*" id="ljfile" hidden>' +
+      '<div id="ljbr" style="display:none;margin-top:12px"><b>Coret objek yang mau disimpan</b><canvas id="ljbc" style="display:block;margin:8px auto;max-width:100%;max-height:60vh;touch-action:none;border-radius:12px;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/20px 20px"></canvas>' +
+      '<button type="button" class="btn" id="ljx" style="' + btn + '">Ulang coretan</button><button type="button" class="btn" id="ljok" style="' + btn + '">Jadikan vektor</button></div>' +
+      '<p class="mut" id="ljst" style="text-align:center;margin:8px 0"></p><div id="ljf">' +
+      F.map(function (f) { return '<div class="f"><label for="lj_' + f[0] + '">' + f[1] + '</label><input class="in" id="lj_' + f[0] + '" value="' + f[2] + '" maxlength="' + f[3] + '"></div>'; }).join('') +
+      '</div><button type="button" class="btn" id="ljdl" style="' + btn + '">Unduh logo</button></div>';
+  };
+}
+
 // Pembuat QRIS JB. Fungsi ini dikirim utuh ke peramban, jadi jangan pakai require di dalamnya.
 function qrisJbKlien() {
+  window.alzHelai = helai; window.alzPangkas = pangkas; // dipakai juga oleh Logo JB
   // Koordinat memakai piksel asli tiap template. q = kotak QRIS.
   // f = [kunci, x, y, w, h, teks awal, warna latar, warna teks]
   // q = kotak QRIS; f = [kunci,x,y,w,h,teks,font,warna,garis,rata,miring]
@@ -832,6 +1020,7 @@ const APP = [
   "{id:'stiker',n:'Brat Stiker WA',d:'Tulis teks, jadi stiker WhatsApp ala brat yang rata kiri-kanan.',i:'st',t:'WebP',k:'brat'},",
   "{id:'mp4mp3',n:'MP4 ke MP3',d:'Ubah video MP4 jadi audio MP3 langsung di perangkatmu, tanpa API dan tanpa unggah.',i:'dl',t:'MP3',k:'mp3'},",
   "{id:'qrisjb',n:'QRIS JB',d:'Pasang QRIS kamu ke 6 template store, semua teks bisa diganti.',i:'img',t:'PNG',k:'qrisjb'},",
+  "{id:'logojb',n:'Logo JB',d:'Foto kamu jadi logo vektor store, nama dan nomor WA bisa diganti.',i:'img',t:'PNG',k:'logojb'},",
   "{id:'lirik',n:'Lirik Lagu Tema Coding',d:'Ubah lirik jadi animasi kode yang muncul pas dengan lagu. Impor lirik .lrc atau ketik sendiri satu per satu, lalu atur waktu tiap baris dengan menit dan detik sambil memutar lagu. Jalan di perangkatmu.',i:'mu',t:'MP4 / WebM',k:'lirik'}];",
   "const $=s=>document.querySelector(s),grid=$('#grid');",
   "function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.x);toast.x=setTimeout(()=>t.classList.remove('on'),2200)}",
@@ -854,7 +1043,8 @@ const APP = [
   "brat:()=>gView('brat'),",
   "mp3:()=>m3View(),",
   "lirik:()=>lrView(),",
-  "qrisjb:()=>qjView()};",
+  "qrisjb:()=>qjView(),",
+  "logojb:()=>ljView()};",
   "/* ===== MP4 ke MP3: seluruhnya di peramban (Web Audio + lamejs), tanpa API ===== */",
   "let M3F=null,M3U=null,M3L=null;",
   "const M3_MAX=300*1024*1024;",
@@ -2773,7 +2963,7 @@ const ASSETS = aset.WMP;
 // Mode cerah memakai CSS asli (biru), mode gelap memakai versi merah
 const TUKAR = "<script type=\"text/plain\" id=\"cssb\">" + css.UTAMA + "</script><script>(function(){var s=document.getElementById('cssm'),m=s.textContent,b=document.getElementById('cssb').textContent,h=document.documentElement;function p(){s.textContent=h.dataset.theme==='light'?b:m}p();new MutationObserver(p).observe(h,{attributes:true,attributeFilter:['data-theme']})})()</script>";
 
-return (HEAD + "<style id=\"cssm\">\n" + CSS + "</style>" + TUKAR + BODY + "<script>(" + qrisJbKlien.toString() + ")()</script><script>\n" + ASSETS + APP + "</script>\n</body>\n</html>\n").replace('<body>', () => '<body><video id="fxbg" src="/bg.mp4" muted loop playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>' + '<script>window.ALZ_HOME=1</script>' + require('./efek'));
+return (HEAD + "<style id=\"cssm\">\n" + CSS + "</style>" + TUKAR + BODY + "<script>(" + qrisJbKlien.toString() + ")();(" + logoJbKlien.toString() + ")()</script><script>\n" + ASSETS + APP + "</script>\n</body>\n</html>\n").replace('<body>', () => '<body><video id="fxbg" src="/bg.mp4" muted loop playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>' + '<script>window.ALZ_HOME=1</script>' + require('./efek'));
 })();
 
 // ==================== DASBOR ADMIN + LOGIN ADMIN ====================
