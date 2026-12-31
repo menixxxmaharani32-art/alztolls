@@ -48,6 +48,7 @@ function logoJbKlien() {
     return AI;
   }
   function status(t) { var s = el('ljst'); if (s) s.textContent = t; }
+  function proses(t) { var p = el('ljp'); if (!p) return; p.textContent = t; p.style.display = t ? '' : 'none'; status(t); }
   function muatFoto(file) {
     if (!file) return;
     el('ljed').style.display = 'none';
@@ -81,55 +82,89 @@ function logoJbKlien() {
   async function pindai() {
     var n = ++no, w = kecil.width, h = kecil.height, titik = [];
     garis.forEach(function (g) { g.p.forEach(function (p) { titik.push({ x: p[0] / w, y: p[1] / h }); }); });
-    sibuk = true; status('Memindai objek...');
+    sibuk = true; proses('Memproses...');
     try {
-      var seg = await muatAI(); if (n !== no) return;
+      var seg = await muatAI(); await new Promise(function (ok) { setTimeout(ok, 60); }); if (n !== no) return;
       var res = seg.segment(kecil, { scribble: titik }), mk = res.confidenceMasks[0], d = mk.getAsFloat32Array(), mw = mk.width, mh = mk.height;
       var m = baru(w, h), x = m.getContext('2d'), im = x.createImageData(w, h);
       for (var i = 0; i < w * h; i++) im.data[i * 4 + 3] = (d[Math.floor((i / w | 0) * mh / h) * mw + Math.floor(i % w * mw / w)] - 0.3) * 640;
       res.close(); x.putImageData(im, 0, 0); mask = m; potong = baru(w, h); var px = potong.getContext('2d'); px.drawImage(kecil, 0, 0); px.globalCompositeOperation = 'destination-in'; px.drawImage(m, 0, 0); lukisKuas();
-      status('Kalau sudah pas tekan Jadikan vektor, kalau belum tambah coretan.');
-    } catch (e) { status('AI gagal dimuat. Cek internet lalu coret lagi.'); }
+      proses(''); status('Kalau sudah pas tekan Jadikan vektor, kalau belum tambah coretan.');
+    } catch (e) { proses(''); status('AI gagal dimuat. Cek internet lalu coret lagi.'); }
     if (n === no) sibuk = false;
   }
-  // efek vektor (jalan di Worker): haluskan, gradasi bertingkat lembut, garis tipis, tepi stiker mulus
+  // blur halus (tiga kali rata-rata kotak = mirip Gaussian) untuk satu kanal
+  function halus(a, w, h, r) {
+    var b = new Float32Array(a.length), p, arah, i, j, q;
+    for (p = 0; p < 3; p++) for (arah = 0; arah < 2; arah++) {
+      var pj = arah ? h : w, br = arah ? w : h, st = arah ? w : 1;
+      for (j = 0; j < br; j++) {
+        var o = arah ? j : j * w, sum = 0;
+        for (q = -r; q <= r; q++) sum += a[o + Math.max(0, Math.min(pj - 1, q)) * st];
+        for (i = 0; i < pj; i++) { b[o + i * st] = sum / (2 * r + 1); sum += a[o + Math.min(pj - 1, i + r + 1) * st] - a[o + Math.max(0, i - r) * st]; }
+      }
+      a.set(b);
+    }
+    return a;
+  }
+  // efek vektor (di Worker): haluskan, bidang warna rata bertepi lengkung mulus, garis tinta bersih
   function olah(d, w, h) {
     var n = w * h, s = new Uint8ClampedArray(d), i, j, k, p, q;
-    for (p = 0; p < 4; p++) {
-      var r = new Uint8ClampedArray(s), langkah = p % 2 ? w : 1;
+    for (p = 0; p < 6; p++) {
+      var r = new Uint8ClampedArray(s), st = p % 2 ? w : 1;
       for (i = 0; i < n; i++) {
-        var o = i * 4; if (!d[o + 3]) continue;
+        var o = i * 4; if (d[o + 3] < 20) continue;
         var R = 0, G = 0, B = 0, N = 0;
         for (q = -5; q <= 5; q++) {
-          j = o + q * langkah * 4; if (j < 0 || j >= n * 4 || !d[j + 3]) continue;
-          k = 66 - Math.abs(s[j] - s[o]) - Math.abs(s[j + 1] - s[o + 1]) - Math.abs(s[j + 2] - s[o + 2]);
+          j = o + q * st * 4; if (j < 0 || j >= n * 4 || d[j + 3] < 20) continue;
+          k = 70 - Math.abs(s[j] - s[o]) - Math.abs(s[j + 1] - s[o + 1]) - Math.abs(s[j + 2] - s[o + 2]);
           if (k > 0) { R += s[j] * k; G += s[j + 1] * k; B += s[j + 2] * k; N += k; }
         }
         if (N) { r[o] = R / N; r[o + 1] = G / N; r[o + 2] = B / N; }
       }
       s = r;
     }
+    var S = [], P = [];
+    for (i = 0; i < n; i += 29) if (d[i * 4 + 3] > 128) S.push(i * 4);
+    S.sort(function (a, b) { return s[a] + s[a + 1] + s[a + 2] - s[b] - s[b + 1] - s[b + 2]; });
+    var K = Math.min(20, S.length);
+    for (k = 0; k < K; k++) { j = S[Math.floor((k + .5) * S.length / K)]; P.push([s[j], s[j + 1], s[j + 2]]); }
+    var dekat = function (o) { var b = 0, m = 1e9; for (var c = 0; c < K; c++) { var x = s[o] - P[c][0], y = s[o + 1] - P[c][1], z = s[o + 2] - P[c][2], v = 3 * x * x + 4 * y * y + 2 * z * z; if (v < m) { m = v; b = c; } } return b; };
+    for (p = 0; p < 8; p++) {
+      var J = P.map(function () { return [0, 0, 0, 0]; });
+      S.forEach(function (o) { var t = J[dekat(o)]; t[0] += s[o]; t[1] += s[o + 1]; t[2] += s[o + 2]; t[3]++; });
+      P = J.map(function (t, c) { return t[3] ? [t[0] / t[3], t[1] / t[3], t[2] / t[3]] : P[c]; });
+    }
+    var L = new Uint8Array(n); for (i = 0; i < n; i++) L[i] = dekat(i * 4);
+    var R2 = new Float32Array(n), G2 = new Float32Array(n), B2 = new Float32Array(n), W2 = new Float32Array(n), m = new Float32Array(n);
+    for (k = 0; k < K; k++) {
+      for (i = 0; i < n; i++) m[i] = L[i] === k ? 1 : 0;
+      halus(m, w, h, 2);
+      for (i = 0; i < n; i++) { var v = m[i] * m[i]; v *= v * v; if (v) { W2[i] += v; R2[i] += v * P[k][0]; G2[i] += v * P[k][1]; B2[i] += v * P[k][2]; } }
+    }
     var Y = new Float32Array(n); for (i = 0; i < n; i++) Y[i] = s[i * 4] * .3 + s[i * 4 + 1] * .59 + s[i * 4 + 2] * .11;
+    var tajam = halus(new Float32Array(Y), w, h, 1), lebar = halus(new Float32Array(Y), w, h, 4);
+    for (i = 0; i < n; i++) m[i] = Math.max(0, Math.min(1, (lebar[i] - tajam[i] - 5) / 7));
+    halus(m, w, h, 1);
+    var A = new Float32Array(n); for (i = 0; i < n; i++) A[i] = d[i * 4 + 3];
+    halus(A, w, h, 3);
     for (i = 0; i < n; i++) {
-      var l = Y[i], u = l / 36, f = u - Math.floor(u), t = Math.max(0, Math.min(1, (f - .5) * 3 + .5));
-      var baru = (Math.floor(u) + t * t * (3 - 2 * t)) * 36;
-      var rata = ((Y[i - 2] || l) + (Y[i + 2] || l) + (Y[i - 2 * w] || l) + (Y[i + 2 * w] || l)) / 4;
-      var g = 1 - Math.min(.55, Math.max(0, rata - l - 6) / 30);
-      for (k = 0; k < 3; k++) d[i * 4 + k] = (baru + (s[i * 4 + k] - l) * 1.2) * g + 4;
+      var c = [R2[i] / W2[i], G2[i] / W2[i], B2[i] / W2[i]], l = c[0] * .3 + c[1] * .59 + c[2] * .11, g = 1 - .6 * m[i];
+      for (k = 0; k < 3; k++) d[i * 4 + k] = (l + (c[k] - l) * 1.18) * g * 1.02 + 3;
+      d[i * 4 + 3] = (A[i] - 128) * 4 + 128;
     }
     return d;
   }
   async function vektor(o, m) {
-    var k = Math.min(1, 760 / Math.max(o.width, o.height)), w = Math.round(o.width * k), h = Math.round(o.height * k);
+    var k = Math.min(1, 900 / Math.max(o.width, o.height)), w = Math.round(o.width * k), h = Math.round(o.height * k);
     var c = baru(w, h), x = c.getContext('2d'); x.drawImage(o, 0, 0, w, h);
-    // topeng dikaburkan lalu dipertegas supaya tepinya tidak bergerigi
-    var mk = baru(w, h), mx = mk.getContext('2d'); mx.drawImage(kabur(m, 5), 0, 0, w, h);
+    var mk = baru(w, h), mx = mk.getContext('2d'); mx.drawImage(m, 0, 0, w, h);
     var a = mx.getImageData(0, 0, w, h).data, im = x.getImageData(0, 0, w, h), d = im.data, i;
-    for (i = 3; i < d.length; i += 4) d[i] = (a[i] - 128) * 5 + 128;
+    for (i = 3; i < d.length; i += 4) d[i] = a[i];
     var hasil = await new Promise(function (ok) {
       var biasa = function () { ok(olah(new Uint8ClampedArray(d), w, h)); };
       try {
-        var u = URL.createObjectURL(new Blob([olah.toString() + ';onmessage=function(e){var q=e.data;postMessage(olah(q.d,q.w,q.h))}'])), kerja = new Worker(u);
+        var u = URL.createObjectURL(new Blob([halus.toString() + ';' + olah.toString() + ';onmessage=function(e){var q=e.data;postMessage(olah(q.d,q.w,q.h))}'])), kerja = new Worker(u);
         kerja.onmessage = function (e) { kerja.terminate(); URL.revokeObjectURL(u); ok(e.data); };
         kerja.onerror = function () { kerja.terminate(); biasa(); };
         kerja.postMessage({ d: d, w: w, h: h });
@@ -137,10 +172,15 @@ function logoJbKlien() {
     });
     d.set(hasil); x.putImageData(im, 0, 0); return c;
   }
-  // blur dengan cara mengecilkan bertahap (jalan di semua HP)
-  function kabur(c, f) {
-    var t = baru(Math.ceil(c.width / f), Math.ceil(c.height / f)), x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, t.width, t.height);
-    var o = baru(c.width, c.height), y = o.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(t, 0, 0, c.width, c.height); return o;
+  // blur natural untuk gambar kanvas
+  function kabur(cv, r) {
+    var w = cv.width, h = cv.height, o = baru(w, h), x = o.getContext('2d'), a = cv.getContext('2d').getImageData(0, 0, w, h), d = a.data, n = w * h, i, k;
+    var T = new Float32Array(n), K = [];
+    for (i = 0; i < n; i++) T[i] = d[i * 4 + 3];
+    for (k = 0; k < 3; k++) { var v = new Float32Array(n); for (i = 0; i < n; i++) v[i] = d[i * 4 + k] * d[i * 4 + 3] / 255; K.push(halus(v, w, h, r)); }
+    halus(T, w, h, r);
+    for (i = 0; i < n; i++) { for (k = 0; k < 3; k++) d[i * 4 + k] = T[i] ? K[k][i] * 255 / T[i] : 0; d[i * 4 + 3] = T[i]; }
+    x.putImageData(a, 0, 0); return o;
   }
   // gambar berat cukup dibuat sekali, saat digeser tinggal ditempel
   var SIMPAN = {};
@@ -155,7 +195,7 @@ function logoJbKlien() {
     x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .55; x.fillStyle = warna; x.fillRect(0, 0, t.width, t.height); return t;
   }
   // [nama, warna latar, warna aksen]
-  var TEMA = [['Merah', '#b31b27', '#b31b27'], ['Biru', '#1b4bb8', '#2563d9'], ['Ungu', '#56249a', '#7c3fd0'], ['Hijau', '#0f6a45', '#14935c'], ['Emas', '#8a6212', '#c2901f'], ['Hitam', '#2a2d33', '#6d737e']], tema = 0;
+  var TEMA = [['Merah', '#b31b27', '#b31b27'], ['Biru', '#1b4bb8', '#2563d9'], ['Ungu', '#56249a', '#7c3fd0'], ['Hijau', '#0f6a45', '#14935c'], ['Emas', '#8a6212', '#c2901f'], ['Hitam', '#2a2d33', '#6d737e'], ['Pink', '#c2397a', '#ec4f96']], tema = 0;
   var MAKS = { nama: ['Nama store', 12], wa: ['Nomor WA', 15], label: ['Label WA', 14], atas: ['Teks atas', 16], bawah: ['Teks bawah', 14] };
   // ciri khas tiap tema: titik, garis kecepatan, kilau, sarang lebah, sinar, asap dan sabetan kuas
   function pola(t) {
@@ -172,6 +212,7 @@ function logoJbKlien() {
       c.strokeStyle = '#ffffff0d'; for (x = -W; x < W; x += 14) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + W, W); c.stroke(); }
       c.strokeStyle = '#0007'; for (i = 0; i < 54; i++) { a = i % 3; x = [-60, 620, 80][a] + acak(i) * 90; y = [520, 300, 90][a] + (i / 54) * 150; c.lineWidth = 1 + acak(i + 3) * 7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 200 + acak(i + 6) * 320, y - 170 - acak(i + 8) * 90); c.stroke(); }
     }
+    if (t === 6) for (i = 0; i < 34; i++) { x = acak(i) * W; y = acak(i + 5) * 720; a = 8 + Math.pow(acak(i + 9), 3) * 36; c.beginPath(); c.moveTo(x, y + a); c.bezierCurveTo(x - a * 1.8, y - a * .2, x - a * .7, y - a * 1.4, x, y - a * .4); c.bezierCurveTo(x + a * .7, y - a * 1.4, x + a * 1.8, y - a * .2, x, y + a); c.fill(); }
     c.globalAlpha = 1;
     var f = c.createLinearGradient(0, 0, 300, W); f.addColorStop(0, '#0002'); f.addColorStop(.55, '#0008'); f.addColorStop(1, '#000e'); c.fillStyle = f; c.fillRect(0, 0, W, W);
     return cv;
@@ -183,12 +224,12 @@ function logoJbKlien() {
     x = -c.measureText(s.charAt(0)).width / 2;
     c.textBaseline = 'middle'; c.lineJoin = 'round';
     c.strokeStyle = '#f4efe9'; c.lineWidth = 26; c.strokeText(s, x, 280); c.strokeStyle = warna; c.lineWidth = 12; c.strokeText(s, x, 280); c.fillStyle = '#12080a'; c.fillText(s, x, 280);
-    return kabur(kabur(cv, 11), 4);
+    return kabur(cv, 6);
   }
   function partikel(warna) {
     var t = baru(W, 300), x = t.getContext('2d'); x.fillStyle = warna;
     for (var i = 0; i < 70; i++) { x.globalAlpha = .2 + acak(i) * .5; x.beginPath(); x.arc(acak(i + 7) * W, 10 + acak(i + 3) * 280, 2 + Math.pow(acak(i + 1), 3) * 14, 0, 7); x.fill(); }
-    return kabur(t, 3);
+    return kabur(t, 2);
   }
   // cari posisi kepala supaya foto belakang bisa di-zoom ke wajah
   function cariKepala(c) {
@@ -288,14 +329,14 @@ function logoJbKlien() {
   async function jadikan(b) {
     if (sibuk) return toast('Tunggu, masih diproses');
     if (!mask) return toast('Coret dulu objek yang mau disimpan');
-    b.disabled = true; b.textContent = 'Memproses...';
+    b.disabled = true; b.textContent = 'Memproses...'; proses('Memproses vektor...');
     await new Promise(function (ok) { setTimeout(ok, 60); });
     try {
       var mb = baru(asal.width, asal.height); mb.getContext('2d').drawImage(mask, 0, 0, mb.width, mb.height);
       foto = window.alzPangkas(await vektor(asal, mb)); foto.id = ++nomor; head = cariKepala(foto); delete T.foto; delete T.bg; sel = null;
       el('ljbr').style.display = 'none'; status(''); draw(); el('ljcv').scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (e) { toast('Gagal memproses, coba lagi'); }
-    b.disabled = false; b.textContent = 'Jadikan vektor';
+    el('ljp').style.display = 'none'; b.disabled = false; b.textContent = 'Jadikan vektor';
   }
   async function simpan(b) {
     if (!foto) return toast('Upload foto dan jadikan vektor dulu');
@@ -313,12 +354,12 @@ function logoJbKlien() {
     if (!el('ljfont')) { var l = document.createElement('link'); l.id = 'ljfont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,500;1,400;1,600;1,800&family=Yellowtail&display=swap'; l.onload = function () { ['italic 400', 'italic 600', 'italic 800', '500'].map(function (w) { return w + ' 40px Kanit'; }).concat('40px Yellowtail').forEach(function (f) { document.fonts.load(f).then(draw); }); }; document.head.appendChild(l); }
     var cv = el('ljbc');
     function at(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
-    cv.onpointerdown = function (e) { if (aktif) return; clearTimeout(tunda); no++; sibuk = false; cv.setPointerCapture(e.pointerId); aktif = { w: el('ljk').value * cv.width / cv.getBoundingClientRect().width, p: [at(e)], id: e.pointerId }; garis.push(aktif); lukisKuas(); };
+    cv.onpointerdown = function (e) { if (aktif) return; clearTimeout(tunda); proses(''); no++; sibuk = false; cv.setPointerCapture(e.pointerId); aktif = { w: el('ljk').value * cv.width / cv.getBoundingClientRect().width, p: [at(e)], id: e.pointerId }; garis.push(aktif); lukisKuas(); };
     cv.onpointermove = function (e) { if (aktif && aktif.id === e.pointerId) { aktif.p.push(at(e)); lukisKuas(); } };
-    cv.onpointerup = cv.onpointercancel = function (e) { if (aktif && aktif.id === e.pointerId) { aktif = null; sibuk = true; tunda = setTimeout(pindai, 600); } };
+    cv.onpointerup = cv.onpointercancel = function (e) { if (aktif && aktif.id === e.pointerId) { aktif = null; sibuk = true; proses('Memproses...'); tunda = setTimeout(pindai, 600); } };
     el('ljfile').onchange = function () { muatFoto(this.files[0]); this.value = ''; };
     el('ljup').onclick = function () { el('ljfile').click(); };
-    el('ljx').onclick = function () { no++; sibuk = false; garis = []; mask = null; lukisKuas(); };
+    el('ljx').onclick = function () { clearTimeout(tunda); proses(''); no++; sibuk = false; garis = []; mask = null; lukisKuas(); };
     el('ljok').onclick = function () { jadikan(this); };
     el('ljdl').onclick = function () { simpan(this); };
     el('ljw').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; tema = +b.dataset.t; tandai(); gambar(); };
@@ -359,11 +400,11 @@ function logoJbKlien() {
       '<canvas id="ljcv" width="1080" height="1080" style="display:block;width:100%;border-radius:14px;touch-action:pan-y"></canvas>' +
       '<p class="mut" style="text-align:center;margin:8px 0 0">Tekan teks atau foto untuk mengedit.</p><div id="ljed" style="display:none"></div>' +
       '<button type="button" class="btn" id="ljup" style="' + btn + '">Upload foto</button><input type="file" accept="image/*" id="ljfile" hidden>' +
-      '<div id="ljbr" style="display:none;margin-top:12px"><b>Coret objek yang mau disimpan</b><canvas id="ljbc" style="display:block;margin:8px auto;max-width:100%;max-height:60vh;touch-action:none;border-radius:12px;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/20px 20px"></canvas>' +
+      '<div id="ljbr" style="display:none;margin-top:12px"><b>Coret objek yang mau disimpan</b><div style="position:relative"><div id="ljp" role="status" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;padding:12px 20px;border-radius:12px;background:#000d;color:#fff;font-weight:700;white-space:nowrap;pointer-events:none"></div><canvas id="ljbc" style="display:block;margin:8px auto;max-width:100%;max-height:60vh;touch-action:none;border-radius:12px;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/20px 20px"></canvas></div>' +
       '<label class="mut" style="display:flex;gap:10px;align-items:center">Ukuran kuas<input type="range" id="ljk" min="6" max="60" value="22" style="flex:1"></label><button type="button" class="btn" id="ljx" style="' + btn + '">Ulang coretan</button><button type="button" class="btn" id="ljok" style="' + btn + '">Jadikan vektor</button></div>' +
       '<p class="mut" id="ljst" style="text-align:center;margin:8px 0"></p>' +
-      '<p class="mut" style="margin:6px 0">Tema</p><div id="ljw" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' +
-      TEMA.map(function (t, i) { return '<button type="button" data-t="' + i + '" style="padding:4px;border:2px solid transparent;border-radius:14px;background:#8882;color:inherit;font:600 13px inherit;cursor:pointer"><span style="display:block;height:44px;border-radius:9px;margin-bottom:4px;background:' + ['radial-gradient(#0007 2px,transparent 3px) 0 0/9px 9px,', 'repeating-linear-gradient(150deg,#fff3 0 2px,transparent 2px 13px),', 'radial-gradient(#fff8 1px,transparent 2px) 0 0/17px 15px,', 'repeating-linear-gradient(60deg,#fff2 0 1px,transparent 1px 12px),repeating-linear-gradient(-60deg,#fff2 0 1px,transparent 1px 12px),', 'repeating-conic-gradient(from 0 at 50% 100%,#ffe9a833 0 8deg,transparent 0 16deg),', 'radial-gradient(at 25% 30%,#c9ced855,transparent 60%),repeating-linear-gradient(45deg,#ffffff14 0 2px,transparent 2px 6px),'][i] + 'linear-gradient(135deg,' + t[2] + ',#0b0b0d)"></span><span>' + t[0] + '</span></button>'; }).join('') + '</div>' +
+      '<p class="mut" style="margin:6px 0">Tema</p><div id="ljw" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">' +
+      TEMA.map(function (t, i) { return '<button type="button" data-t="' + i + '" style="padding:4px;border:2px solid transparent;border-radius:14px;background:#8882;color:inherit;font:600 13px inherit;cursor:pointer"><span style="display:block;height:44px;border-radius:9px;margin-bottom:4px;background:' + ['radial-gradient(#0007 2px,transparent 3px) 0 0/9px 9px,', 'repeating-linear-gradient(150deg,#fff3 0 2px,transparent 2px 13px),', 'radial-gradient(#fff8 1px,transparent 2px) 0 0/17px 15px,', 'repeating-linear-gradient(60deg,#fff2 0 1px,transparent 1px 12px),repeating-linear-gradient(-60deg,#fff2 0 1px,transparent 1px 12px),', 'repeating-conic-gradient(from 0 at 50% 100%,#ffe9a833 0 8deg,transparent 0 16deg),', 'radial-gradient(at 25% 30%,#c9ced855,transparent 60%),repeating-linear-gradient(45deg,#ffffff14 0 2px,transparent 2px 6px),', 'radial-gradient(#ffffff66 3px,transparent 4px) 0 0/18px 16px,'][i] + 'linear-gradient(135deg,' + t[2] + ',#0b0b0d)"></span><span>' + t[0] + '</span></button>'; }).join('') + '</div>' +
       '<button type="button" class="btn" id="ljdl" style="' + btn + '">Unduh logo</button></div>';
   };
 }
