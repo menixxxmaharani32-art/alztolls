@@ -89,7 +89,7 @@ function logoJbKlien() {
       var m = baru(w, h), x = m.getContext('2d'), im = x.createImageData(w, h);
       for (var i = 0; i < w * h; i++) im.data[i * 4 + 3] = (d[Math.floor((i / w | 0) * mh / h) * mw + Math.floor(i % w * mw / w)] - 0.3) * 640;
       res.close(); x.putImageData(im, 0, 0); mask = m; potong = baru(w, h); var px = potong.getContext('2d'); px.drawImage(kecil, 0, 0); px.globalCompositeOperation = 'destination-in'; px.drawImage(m, 0, 0); lukisKuas();
-      proses(''); status('Kalau sudah pas tekan Jadikan vektor, kalau belum tambah coretan.');
+      proses(''); status('Kalau sudah pas tekan Proses foto, kalau belum tambah coretan.');
     } catch (e) { proses(''); status('AI gagal dimuat. Cek internet lalu coret lagi.'); }
     if (n === no) sibuk = false;
   }
@@ -107,17 +107,17 @@ function logoJbKlien() {
     }
     return a;
   }
-  // efek vektor (jalan di Worker): haluskan, gradasi bertingkat lembut, garis tipis, tepi stiker mulus
+  // efek vektor (di Worker): warna halus, garis tinta tegas, lalu dipertajam
   function olah(d, w, h) {
     var n = w * h, sk = Math.max(1, Math.round(Math.max(w, h) / 760)), s = new Uint8ClampedArray(d), i, j, k, p, q;
     for (p = 0; p < 4; p++) {
-      var r = new Uint8ClampedArray(s), langkah = (p % 2 ? w : 1) * sk;
+      var r = new Uint8ClampedArray(s), st = (p % 2 ? w : 1) * sk;
       for (i = 0; i < n; i++) {
         var o = i * 4; if (!d[o + 3]) continue;
         var R = 0, G = 0, B = 0, N = 0;
         for (q = -5; q <= 5; q++) {
-          j = o + q * langkah * 4; if (j < 0 || j >= n * 4 || !d[j + 3]) continue;
-          k = 66 - Math.abs(s[j] - s[o]) - Math.abs(s[j + 1] - s[o + 1]) - Math.abs(s[j + 2] - s[o + 2]);
+          j = o + q * st * 4; if (j < 0 || j >= n * 4 || !d[j + 3]) continue;
+          k = 60 - Math.abs(s[j] - s[o]) - Math.abs(s[j + 1] - s[o + 1]) - Math.abs(s[j + 2] - s[o + 2]);
           if (k > 0) { R += s[j] * k; G += s[j + 1] * k; B += s[j + 2] * k; N += k; }
         }
         if (N) { r[o] = R / N; r[o + 1] = G / N; r[o + 2] = B / N; }
@@ -125,26 +125,33 @@ function logoJbKlien() {
       s = r;
     }
     var Y = new Float32Array(n); for (i = 0; i < n; i++) Y[i] = s[i * 4] * .3 + s[i * 4 + 1] * .59 + s[i * 4 + 2] * .11;
+    var dekat = halus(new Float32Array(Y), w, h, sk), jauh = halus(new Float32Array(Y), w, h, 3 * sk);
     for (i = 0; i < n; i++) {
-      var l = Y[i], u = l / 36, f = u - Math.floor(u), t = Math.max(0, Math.min(1, (f - .5) * 3 + .5));
-      var baru = (Math.floor(u) + t * t * (3 - 2 * t)) * 36;
-      var rata = ((Y[i - 2 * sk] || l) + (Y[i + 2 * sk] || l) + (Y[i - 2 * sk * w] || l) + (Y[i + 2 * sk * w] || l)) / 4;
-      var g = 1 - Math.min(.55, Math.max(0, rata - l - 6) / 30);
-      for (k = 0; k < 3; k++) d[i * 4 + k] = (baru + (s[i * 4 + k] - l) * 1.2) * g + 4;
+      var l = Y[i], u = l / 34, f = u - Math.floor(u), t = Math.max(0, Math.min(1, (f - .5) * 2.5 + .5));
+      var rata = l * .4 + (Math.floor(u) + t * t * (3 - 2 * t)) * 34 * .6;
+      var g = 1 - .7 * Math.max(0, Math.min(1, (jauh[i] - dekat[i] - 4) / 10));
+      for (k = 0; k < 3; k++) d[i * 4 + k] = (rata + (s[i * 4 + k] - l) * 1.28) * g + 3;
     }
+    // pertajam tiap warna
+    var v = new Float32Array(n);
+    for (k = 0; k < 3; k++) {
+      for (i = 0; i < n; i++) v[i] = d[i * 4 + k];
+      var b = halus(new Float32Array(v), w, h, sk);
+      for (i = 0; i < n; i++) d[i * 4 + k] = v[i] + (v[i] - b[i]) * .7;
+    }
+    for (i = 0; i < n; i++) v[i] = d[i * 4 + 3];
+    halus(v, w, h, sk);
+    for (i = 0; i < n; i++) d[i * 4 + 3] = (v[i] - 128) * 3 + 128;
     return d;
   }
-  async function vektor(o, m) {
-    var k = 1500 / Math.max(o.width, o.height), w = Math.round(o.width * k), h = Math.round(o.height * k);
+  async function vektor(o) {
+    var k = Math.min(3, 1500 / Math.max(o.width, o.height)), w = Math.round(o.width * k), h = Math.round(o.height * k);
     var c = baru(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(o, 0, 0, w, h);
-    // topeng dikaburkan lalu dipertegas supaya tepinya tidak bergerigi
-    var mk = baru(w, h), mx = mk.getContext('2d'); mx.drawImage(lunak(m, 5), 0, 0, w, h);
-    var a = mx.getImageData(0, 0, w, h).data, im = x.getImageData(0, 0, w, h), d = im.data, i;
-    for (i = 3; i < d.length; i += 4) d[i] = (a[i] - 128) * 5 + 128;
+    var im = x.getImageData(0, 0, w, h), d = im.data;
     var hasil = await new Promise(function (ok) {
       var biasa = function () { ok(olah(new Uint8ClampedArray(d), w, h)); };
       try {
-        var u = URL.createObjectURL(new Blob([olah.toString() + ';onmessage=function(e){var q=e.data;postMessage(olah(q.d,q.w,q.h))}'])), kerja = new Worker(u);
+        var u = URL.createObjectURL(new Blob([halus.toString() + ';' + olah.toString() + ';onmessage=function(e){var q=e.data;postMessage(olah(q.d,q.w,q.h))}'])), kerja = new Worker(u);
         kerja.onmessage = function (e) { kerja.terminate(); URL.revokeObjectURL(u); ok(e.data); };
         kerja.onerror = function () { kerja.terminate(); biasa(); };
         kerja.postMessage({ d: d, w: w, h: h });
@@ -152,9 +159,29 @@ function logoJbKlien() {
     });
     d.set(hasil); x.putImageData(im, 0, 0); return c;
   }
-  function lunak(c, f) {
-    var t = baru(Math.ceil(c.width / f), Math.ceil(c.height / f)), x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, t.width, t.height);
-    var o = baru(c.width, c.height), y = o.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(t, 0, 0, c.width, c.height); return o;
+  // pilihan foto biasa atau vektor
+  var asli = null, vek = null, mode = 'vektor', olahan = false;
+  function tandaiMode() { el('ljm').querySelectorAll('button').forEach(function (b) { var on = b.dataset.m === mode; b.style.background = on ? '#be123c' : 'transparent'; b.style.color = on ? '#fff' : 'inherit'; b.setAttribute('aria-pressed', on); }); }
+  async function pakai(m) {
+    if (olahan) return toast('Tunggu, masih diproses');
+    mode = m; tandaiMode();
+    if (!asli) return;
+    var sumber = asli;
+    if (m === 'vektor' && !vek) {
+      olahan = true; status('Memproses vektor...');
+      try {
+        await new Promise(function (ok) { setTimeout(ok, 60); });
+        var h = await vektor(sumber); if (sumber !== asli) return;
+        vek = h; vek.id = ++nomor;
+      } finally { olahan = false; status(''); }
+    }
+    foto = m === 'vektor' ? vek : asli; head = cariKepala(foto); sel = null; draw();
+  }
+  // hasil potongan diterapkan juga ke versi satunya
+  function ikutPotong(lain, pot) {
+    if (!lain) return null;
+    var t = baru(lain.width, lain.height), x = t.getContext('2d'); x.drawImage(lain, 0, 0);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(pot, 0, 0, t.width, t.height); t.id = ++nomor; return t;
   }
   // blur natural untuk gambar kanvas
   function kabur(cv, r) {
@@ -167,7 +194,7 @@ function logoJbKlien() {
     x.putImageData(a, 0, 0); return o;
   }
   // gambar berat cukup dibuat sekali, saat digeser tinggal ditempel
-  var SIMPAN = {};
+  var SIMPAN = {}, jeda = 0;
   function sekali(nama, kunci, buat) { var a = SIMPAN[nama]; if (!a || a.k !== kunci) a = SIMPAN[nama] = { k: kunci, c: buat() }; return a.c; }
   function stiker(warna) {
     var skala = foto.width / 600, tp = Math.ceil(16 * skala), t = baru(foto.width + tp * 2, foto.height + tp * 2), x = t.getContext('2d');
@@ -204,12 +231,13 @@ function logoJbKlien() {
   }
   // nama raksasa: huruf pertama terpotong setengah di tepi kiri, sisanya utuh sampai akhir
   function namaBelakang(s, warna) {
-    var cv = baru(W, 560), c = cv.getContext('2d'), z = 500, x;
+    var cv = baru(W / 2, 280), c = cv.getContext('2d'), z = 500, x;
+    c.scale(.5, .5);
     do { c.font = 'italic 800 ' + z + 'px Kanit,sans-serif'; z -= 8; } while (z > 60 && c.measureText(s).width - c.measureText(s.charAt(0)).width / 2 > W - 40);
     x = -c.measureText(s.charAt(0)).width / 2;
     c.textBaseline = 'middle'; c.lineJoin = 'round';
     c.strokeStyle = '#f4efe9'; c.lineWidth = 26; c.strokeText(s, x, 280); c.strokeStyle = warna; c.lineWidth = 12; c.strokeText(s, x, 280); c.fillStyle = '#12080a'; c.fillText(s, x, 280);
-    return kabur(cv, 6);
+    return kabur(cv, 3);
   }
   function partikel(warna) {
     var t = baru(W, 300), x = t.getContext('2d'); x.fillStyle = warna;
@@ -254,7 +282,11 @@ function logoJbKlien() {
     if (k === 'bg') { c.globalAlpha = .82; c.drawImage(sekali('bg', foto.id + warna, function () { return latarFoto(warna); }), r[0], r[1], r[2], r[3]); }
     else if (k === 'huruf') {
       var n = teks('nama').toUpperCase();
-      c.globalAlpha = .8; c.drawImage(sekali('huruf', n + warna + document.fonts.check('italic 800 40px Kanit'), function () { return namaBelakang(n, warna); }), r[0], r[1]);
+      var kunci = n + warna + document.fonts.check('italic 800 40px Kanit'), lama = SIMPAN.huruf;
+      // saat mengetik pakai gambar lama dulu, dibuat ulang setelah berhenti
+      if (lama && lama.k !== kunci && !ekspor && el('ljed').style.display !== 'none') { clearTimeout(jeda); jeda = setTimeout(function () { sekali('huruf', kunci, function () { return namaBelakang(n, warna); }); gambar(); }, 500); }
+      else sekali('huruf', kunci, function () { return namaBelakang(n, warna); });
+      c.globalAlpha = .8; c.drawImage(SIMPAN.huruf.c, r[0], r[1], W, 560);
     }
     else if (k === 'foto') {
       if (!foto) return tulis(c, 'Tekan untuk pilih foto', [r[0], r[1] + 260, r[2], 56], '400 # Kanit,sans-serif', '#f4efe9');
@@ -317,17 +349,18 @@ function logoJbKlien() {
   async function jadikan(b) {
     if (sibuk) return toast('Tunggu, masih diproses');
     if (!mask) return toast('Coret dulu objek yang mau disimpan');
-    b.disabled = true; b.textContent = 'Memproses...'; proses('Memproses vektor...');
+    b.disabled = true; b.textContent = 'Memproses...'; proses('Memproses...');
     await new Promise(function (ok) { setTimeout(ok, 60); });
     try {
       var mb = baru(asal.width, asal.height); mb.getContext('2d').drawImage(mask, 0, 0, mb.width, mb.height);
-      var o = baru(asal.width, asal.height); o.getContext('2d').drawImage(asal, 0, 0); foto = window.alzPangkas(await vektor(o, mb)); foto.id = ++nomor; head = cariKepala(foto); delete T.foto; delete T.bg; sel = null;
-      el('ljbr').style.display = 'none'; status(''); draw(); el('ljcv').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var o = baru(asal.width, asal.height); o.getContext('2d').drawImage(asal, 0, 0); window.alzHelai(o, mb);
+      asli = window.alzPangkas(o); asli.id = ++nomor; vek = null; delete T.foto; delete T.bg; await pakai(mode);
+      el('ljbr').style.display = 'none'; status(''); el('ljcv').scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (e) { toast('Gagal memproses, coba lagi'); }
-    el('ljp').style.display = 'none'; b.disabled = false; b.textContent = 'Jadikan vektor';
+    el('ljp').style.display = 'none'; b.disabled = false; b.textContent = 'Proses foto';
   }
   async function simpan(b) {
-    if (!foto) return toast('Upload foto dan jadikan vektor dulu');
+    if (!foto) return toast('Upload dan proses foto dulu');
     b.disabled = true;
     try {
       var r = await fetch('/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cat: 'lain', f: 'logojb', d: teks('nama') }) }), d = await r.json();
@@ -338,7 +371,7 @@ function logoJbKlien() {
   }
   function init() {
     if (!el('lj')) return;
-    foto = mask = asal = null; garis = []; val = {}; T = {}; sel = null; aktif = null; sibuk = false; no++;
+    foto = mask = asal = asli = vek = null; mode = 'vektor'; olahan = false; garis = []; val = {}; T = {}; sel = null; aktif = null; sibuk = false; no++;
     if (!el('ljfont')) { var l = document.createElement('link'); l.id = 'ljfont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,500;1,400;1,600;1,800&family=Yellowtail&display=swap'; l.onload = function () { ['italic 400', 'italic 600', 'italic 800', '500'].map(function (w) { return w + ' 40px Kanit'; }).concat('40px Yellowtail').forEach(function (f) { document.fonts.load(f).then(draw); }); }; document.head.appendChild(l); }
     var cv = el('ljbc');
     function at(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
@@ -349,7 +382,9 @@ function logoJbKlien() {
     el('ljup').onclick = function () { el('ljfile').click(); };
     el('ljx').onclick = function () { clearTimeout(tunda); proses(''); no++; sibuk = false; garis = []; mask = null; lukisKuas(); };
     el('ljok').onclick = function () { jadikan(this); };
-    el('ljpt').onclick = function () { if (!foto) return toast('Jadikan vektor dulu'); window.alzPotong(foto, function (c) { c.id = ++nomor; foto = c; sel = null; draw(); }); };
+    el('ljm').onclick = function (e) { var b = e.target.closest('button'); if (b) pakai(b.dataset.m).catch(function () { toast('Gagal memproses, coba lagi'); }); };
+    tandaiMode();
+    el('ljpt').onclick = function () { if (!foto) return toast('Proses foto dulu'); window.alzPotong(foto, function (c) { c.id = ++nomor; if (foto === vek) { vek = c; asli = ikutPotong(asli, c); } else { asli = c; vek = ikutPotong(vek, c); } foto = c; sel = null; draw(); }); };
     el('ljdl').onclick = function () { simpan(this); };
     el('ljw').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; tema = +b.dataset.t; tandai(); gambar(); };
     tandai();
@@ -378,7 +413,7 @@ function logoJbKlien() {
       var m = sel && adj(sel), buka = function () { m.lock = false; draw(); };
       if (tap0 === 'kunci') { el('ljed').style.display = 'none'; if (m.lock) return window.alzTanya(buka); m.lock = true; return draw(); }
       if (m && m.lock && kena) return window.alzTanya(buka);
-      if (tap0 === 'hapus') { foto = null; sel = null; return draw(); }
+      if (tap0 === 'hapus') { foto = asli = vek = null; sel = null; return draw(); }
       if (tap0 === 'edit') return kotakEdit(sel);
       if (sel === 'foto' && !foto && kena) return kotakEdit('foto');
       if (!kena) { sel = null; el('ljed').style.display = 'none'; draw(); }
@@ -390,11 +425,12 @@ function logoJbKlien() {
     setTimeout(init);
     var btn = 'width:100%;margin-top:10px';
     return '<div class="panel" id="lj" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;max-width:560px;width:100%;margin:0 auto;box-sizing:border-box">' +
+      '<div id="ljm" style="display:flex;gap:6px;padding:4px;margin-bottom:10px;border-radius:14px;background:#8883">' + [['biasa', 'Biasa'], ['vektor', 'Vektor']].map(function (q) { return '<button type="button" data-m="' + q[0] + '" style="flex:1;padding:11px;border:0;border-radius:11px;font:700 14px inherit;cursor:pointer">' + q[1] + '</button>'; }).join('') + '</div>' +
       '<canvas id="ljcv" width="1080" height="1080" style="display:block;width:100%;border-radius:14px;touch-action:pan-y"></canvas>' +
       '<p class="mut" style="text-align:center;margin:8px 0 0">Tekan teks atau foto untuk mengedit.</p><div id="ljed" style="display:none"></div>' +
       '<button type="button" class="btn" id="ljup" style="' + btn + '">Upload foto</button><input type="file" accept="image/*" id="ljfile" hidden>' +
       '<div id="ljbr" style="display:none;margin-top:12px"><b>Coret objek yang mau disimpan</b><div style="position:relative"><div id="ljp" role="status" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;padding:12px 20px;border-radius:12px;background:#000d;color:#fff;font-weight:700;white-space:nowrap;pointer-events:none"></div><canvas id="ljbc" style="display:block;margin:8px auto;max-width:100%;max-height:60vh;touch-action:none;border-radius:12px;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/20px 20px"></canvas></div>' +
-      '<label class="mut" style="display:flex;gap:10px;align-items:center">Ukuran kuas<input type="range" id="ljk" min="6" max="60" value="22" style="flex:1"></label><button type="button" class="btn" id="ljx" style="' + btn + '">Ulang coretan</button><button type="button" class="btn" id="ljok" style="' + btn + '">Jadikan vektor</button></div>' +
+      '<label class="mut" style="display:flex;gap:10px;align-items:center">Ukuran kuas<input type="range" id="ljk" min="6" max="60" value="22" style="flex:1"></label><button type="button" class="btn" id="ljx" style="' + btn + '">Ulang coretan</button><button type="button" class="btn" id="ljok" style="' + btn + '">Proses foto</button></div>' +
       '<p class="mut" id="ljst" style="text-align:center;margin:8px 0"></p>' +
       '<button type="button" class="btn" id="ljpt" style="' + btn + '">Potong bagian kurang rapi</button>' +
       '<p class="mut" style="margin:6px 0">Tema</p><div id="ljw" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">' +
