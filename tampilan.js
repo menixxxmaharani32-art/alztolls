@@ -270,9 +270,9 @@ function logoJbKlien() {
   function tombol() {
     var r = rectOf(sel), m = adj(sel), w = Math.max(r[2] * m.s, 90) / 2, h = Math.max(r[3] * m.s, 60) / 2, cx = r[0] + r[2] / 2 + m.x, cy = r[1] + r[3] / 2 + m.y;
     var jepit = function (v) { return Math.max(34, Math.min(W - 34, v)); };
-    var o = { kiri: [jepit(cx - w), jepit(cy + h)], edit: [jepit(cx + w), jepit(cy - h)], box: [cx, cy, w, h] };
+    var o = { kunci: [jepit(cx + w), jepit(cy + h)], kiri: [jepit(cx - w), jepit(cy + h)], edit: [jepit(cx + w), jepit(cy - h)], box: [cx, cy, w, h] };
     if (sel === 'foto' && foto) o.hapus = [jepit(cx - w), jepit(cy - h)];
-    return o;
+    return m.lock ? { kunci: o.kunci, box: o.box } : o;
   }
   var antri = 0;
   function gambar() { if (!antri) antri = requestAnimationFrame(function () { antri = 0; draw(); }); }
@@ -294,6 +294,7 @@ function logoJbKlien() {
       var t = tombol(), b = t.box;
       c.save(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.setLineDash([12, 8]); c.strokeRect(b[0] - b[2], b[1] - b[3], b[2] * 2, b[3] * 2); c.setLineDash([]);
       [['kiri', '⤡'], ['edit', '✎'], ['hapus', '✕']].forEach(function (q) { var p = t[q[0]]; if (!p) return; c.fillStyle = q[0] === 'hapus' ? '#dc2626' : '#fff'; c.beginPath(); c.arc(p[0], p[1], 30, 0, 7); c.fill(); c.fillStyle = q[0] === 'hapus' ? '#fff' : '#111'; c.font = '34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(q[1] + '\ufe0e', p[0], p[1]); });
+      window.alzGembok(c, t.kunci[0], t.kunci[1], 30, adj(sel).lock);
       c.restore();
     }
   }
@@ -357,22 +358,26 @@ function logoJbKlien() {
     var main = el('ljcv');
     var kenaBulat = function (p, q) { return q && Math.hypot(p[0] - q[0], p[1] - q[1]) < 44; };
     // sentuhan pada elemen tidak ikut menggulung halaman
-    main.addEventListener('touchstart', function (e) { var r = main.getBoundingClientRect(), q = e.touches[0], k = W / r.width; if (e.touches.length > 1 || sel || hit([(q.clientX - r.left) * k, (q.clientY - r.top) * k])) e.preventDefault(); }, { passive: false });
+    main.addEventListener('touchstart', function (e) { var r = main.getBoundingClientRect(), q = e.touches[0], k = W / r.width; var h = hit([(q.clientX - r.left) * k, (q.clientY - r.top) * k]); if ((h && !adj(h).lock) || (sel && !adj(sel).lock)) e.preventDefault(); }, { passive: false });
     window.alzGesture(main, function (p, n) {
       var t = sel ? tombol() : {}; ubah = null; tap0 = null;
-      if (n === 1 && kenaBulat(p, t.hapus)) tap0 = 'hapus';
+      if (n === 1 && kenaBulat(p, t.kunci)) tap0 = 'kunci';
+      else if (n === 1 && kenaBulat(p, t.hapus)) tap0 = 'hapus';
       else if (n === 1 && kenaBulat(p, t.edit)) tap0 = 'edit';
       else if (n === 1 && kenaBulat(p, t.kiri)) { var b = t.box; ubah = { x: b[0], y: b[1], d: Math.hypot(p[0] - b[0], p[1] - b[1]) || 1, s: adj(sel).s }; }
       else { var k = hit(p); if (k && (n === 1 || !sel)) sel = k; }
       kena = n > 1 || !!ubah || !!tap0 || !!hit(p); gambar();
     }, function (dx, dy, z, p, da) {
-      if (!sel || tap0) return;
+      if (!sel || tap0 || adj(sel).lock) return;
       var m = adj(sel);
       if (ubah) m.s = ubah.s * Math.hypot(p[0] - ubah.x, p[1] - ubah.y) / ubah.d;
       else { if (z === 1 && !da && !kena) return; m.x += dx; m.y += dy; m.s *= z; m.a += da || 0; }
       m.s = Math.max(.2, Math.min(5, m.s)); gambar();
     }, function (tap, type) {
       if (type !== 'pointerup' || !tap) return;
+      var m = sel && adj(sel), buka = function () { m.lock = false; draw(); };
+      if (tap0 === 'kunci') { el('ljed').style.display = 'none'; if (m.lock) return window.alzTanya(buka); m.lock = true; return draw(); }
+      if (m && m.lock && kena) return window.alzTanya(buka);
       if (tap0 === 'hapus') { foto = null; sel = null; return draw(); }
       if (tap0 === 'edit') return kotakEdit(sel);
       if (sel === 'foto' && !foto && kena) return kotakEdit('foto');
@@ -400,15 +405,43 @@ function logoJbKlien() {
 
 // Layar potong dengan coretan, dipakai Logo JB dan QRIS JB. Dikirim utuh ke peramban.
 function potongKlien() {
+  window.alzGembok = function (c, x, y, r, terkunci) {
+    c.save(); c.setLineDash([]); c.fillStyle = terkunci ? '#f59e0b' : '#fff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    c.strokeStyle = c.fillStyle = '#111'; c.lineWidth = r * .15; c.beginPath();
+    if (terkunci) { c.moveTo(x - r * .28, y); c.arc(x, y - r * .2, r * .28, Math.PI, 0); c.lineTo(x + r * .28, y); }
+    else { c.moveTo(x - r * .28, y); c.arc(x, y - r * .33, r * .28, Math.PI, -.3); }
+    c.stroke(); c.fillRect(x - r * .45, y - r * .05, r * .9, r * .6); c.restore();
+  };
+  window.alzTanya = function (ya) {
+    if (document.getElementById('alztanya')) return;
+    var el = document.createElement('div'); el.id = 'alztanya';
+    el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px';
+    var tb = 'flex:1;padding:12px;border-radius:12px;border:1px solid #fff4;background:none;color:#fff;font:700 15px inherit';
+    el.innerHTML = '<div role="dialog" aria-label="Buka kunci?" style="width:100%;max-width:300px;background:#18181b;color:#fff;border-radius:16px;padding:18px;text-align:center"><b>Buka kunci?</b><div style="display:flex;gap:10px;margin-top:16px"><button type="button" style="' + tb + '">Tidak</button><button type="button" style="' + tb + ';background:#be123c">Iya</button></div></div>';
+    document.body.appendChild(el);
+    var b = el.querySelectorAll('button'); b[0].onclick = function () { el.remove(); }; b[1].onclick = function () { el.remove(); ya(); };
+  };
   window.alzPotong = function (sumber, selesai) {
     var el = document.createElement('div'), garis = [], aktif = null;
     el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b0b0df2;display:flex;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;color:#fff;user-select:none;-webkit-user-select:none';
     var tb = 'flex:1;padding:12px 6px;border-radius:12px;border:1px solid #fff4;background:none;color:#fff;font:700 14px inherit';
-    el.innerHTML = '<b style="text-align:center">Coret bagian yang mau dipotong</b><div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center"><canvas style="max-width:100%;max-height:100%;touch-action:none;background:repeating-conic-gradient(#555 0 25%,#333 0 50%) 0 0/20px 20px"></canvas></div>' +
+    el.innerHTML = '<b style="text-align:center">Coret bagian yang mau dipotong</b><span style="text-align:center;font-size:12px;opacity:.75">Cubit dengan dua jari untuk zoom</span><div style="position:relative;overflow:hidden;touch-action:none;flex:1;min-height:0;display:flex;align-items:center;justify-content:center"><canvas style="max-width:100%;max-height:100%;touch-action:none;background:repeating-conic-gradient(#555 0 25%,#333 0 50%) 0 0/20px 20px"></canvas><i style="position:absolute;left:0;top:0;border:2px solid #fff;box-shadow:0 0 0 1px #000;border-radius:50%;background:#f43f5e55;pointer-events:none;display:none"></i></div>' +
       '<label style="display:flex;gap:10px;align-items:center">Ukuran kuas<input type="range" min="5" max="70" value="24" style="flex:1"></label>' +
+      '<div style="display:flex;gap:8px"><button type="button" style="' + tb + '">Zoom −</button><button type="button" style="' + tb + '">Zoom +</button></div>' +
       '<div style="display:flex;gap:8px"><button type="button" style="' + tb + '">Batal</button><button type="button" style="' + tb + '">Urungkan</button><button type="button" style="' + tb + ';background:#be123c">Selesai</button></div>';
     document.body.appendChild(el);
-    var cv = el.querySelector('canvas'), c = cv.getContext('2d'), b = el.querySelectorAll('button');
+    var cv = el.querySelector('canvas'), c = cv.getContext('2d'), semua = el.querySelectorAll('button'), b = [semua[2], semua[3], semua[4]];
+    var bingkai = cv.parentNode, bulat = el.querySelector('i'), kuas = el.querySelector('input'), Z = 1, X = 0, Y = 0, jari = {}, cubit = null;
+    function tampil(px, py) { var r = bingkai.getBoundingClientRect(), d = +kuas.value; bulat.style.display = ''; bulat.style.width = bulat.style.height = d + 'px'; bulat.style.transform = 'translate(' + (px - r.left - d / 2 - 2) + 'px,' + (py - r.top - d / 2 - 2) + 'px)'; }
+    function atur() { Z = Math.max(1, Math.min(8, Z)); var mx = bingkai.clientWidth * (Z - 1) / 2, my = bingkai.clientHeight * (Z - 1) / 2; X = Math.max(-mx, Math.min(mx, X)); Y = Math.max(-my, Math.min(my, Y)); cv.style.transform = 'translate(' + X + 'px,' + Y + 'px) scale(' + Z + ')'; }
+    // perbesar tepat di titik yang dicubit
+    function zoom(f, px, py, dx, dy) { var r = bingkai.getBoundingClientRect(), ox = px - r.left - r.width / 2, oy = py - r.top - r.height / 2, lama = Z; Z = Math.max(1, Math.min(8, Z * f)); X = ox - (ox - X) * Z / lama + dx; Y = oy - (oy - Y) * Z / lama + dy; atur(); }
+    function tengah(k) { var r = bingkai.getBoundingClientRect(); zoom(k, r.left + r.width / 2, r.top + r.height / 2, 0, 0); }
+    semua[0].onclick = function () { tengah(1 / 1.5); }; semua[1].onclick = function () { tengah(1.5); };
+    kuas.oninput = function () { var r = bingkai.getBoundingClientRect(); tampil(r.left + r.width / 2, r.top + r.height / 2); };
+    bingkai.onwheel = function (e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : .87, e.clientX, e.clientY, 0, 0); };
+    function ulang() { c.clearRect(0, 0, cv.width, cv.height); c.drawImage(sumber, 0, 0); garis.forEach(function (g) { g.p.forEach(function (p, i) { ruas(g, i); }); }); }
+    function dua() { var a = Object.keys(jari).map(function (k) { return jari[k]; }); return { x: (a[0][0] + a[1][0]) / 2, y: (a[0][1] + a[1][1]) / 2, d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1 }; }
     cv.width = sumber.width; cv.height = sumber.height; c.drawImage(sumber, 0, 0);
     // hapus satu ruas saja supaya tetap lancar
     function ruas(g, i) {
@@ -417,11 +450,22 @@ function potongKlien() {
       c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(z[0] + .1, z[1]); c.stroke(); c.globalCompositeOperation = 'source-over';
     }
     function at(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
-    cv.onpointerdown = function (e) { if (aktif) return; cv.setPointerCapture(e.pointerId); aktif = { id: e.pointerId, w: el.querySelector('input').value * cv.width / cv.getBoundingClientRect().width, p: [at(e)] }; garis.push(aktif); ruas(aktif, 0); };
-    cv.onpointermove = function (e) { if (aktif && aktif.id === e.pointerId) { aktif.p.push(at(e)); ruas(aktif, aktif.p.length - 1); } };
-    cv.onpointerup = cv.onpointercancel = function (e) { if (aktif && aktif.id === e.pointerId) aktif = null; };
+    bingkai.onpointerdown = function (e) {
+      bingkai.setPointerCapture(e.pointerId); jari[e.pointerId] = [e.clientX, e.clientY];
+      var n = Object.keys(jari).length;
+      if (n === 2) { if (aktif && Date.now() - aktif.t < 300) { garis.pop(); ulang(); } aktif = null; cubit = dua(); bulat.style.display = 'none'; return; }
+      if (n > 1 || cubit) return;
+      aktif = { id: e.pointerId, t: Date.now(), w: kuas.value * cv.width / cv.getBoundingClientRect().width, p: [at(e)] }; garis.push(aktif); ruas(aktif, 0); tampil(e.clientX, e.clientY);
+    };
+    bingkai.onpointermove = function (e) {
+      if (!jari[e.pointerId]) return;
+      jari[e.pointerId] = [e.clientX, e.clientY];
+      if (cubit && Object.keys(jari).length > 1) { var n = dua(); zoom(n.d / cubit.d, n.x, n.y, n.x - cubit.x, n.y - cubit.y); cubit = n; return; }
+      if (aktif && aktif.id === e.pointerId) { aktif.p.push(at(e)); ruas(aktif, aktif.p.length - 1); tampil(e.clientX, e.clientY); }
+    };
+    bingkai.onpointerup = bingkai.onpointercancel = function (e) { delete jari[e.pointerId]; if (aktif && aktif.id === e.pointerId) aktif = null; if (!Object.keys(jari).length) cubit = null; };
     b[0].onclick = function () { el.remove(); };
-    b[1].onclick = function () { garis.pop(); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(sumber, 0, 0); garis.forEach(function (g) { g.p.forEach(function (p, i) { ruas(g, i); }); }); };
+    b[1].onclick = function () { garis.pop(); ulang(); };
     b[2].onclick = function () { el.remove(); if (garis.length) selesai(cv); };
   };
 }
@@ -875,9 +919,9 @@ function qrisJbKlien() {
   }
   function skala() { var cv = el('qjcv'); var w = cv.dataset.w || cv.width; return w / (cv.getBoundingClientRect().width || w); }
   // elemen biasa: tombol bulat (ukuran) di kiri, pensil (edit) di kanan. Foto: hapus di ujung kiri.
-  function tombol(sisi) {
+  function tombol(sisi, bawah) {
     var r = rectOf(aktif), m = adj(aktif), cv = el('qjcv'), t = 16 * skala();
-    var dx = sisi * (r[2] * m.s / 2 + t * 0.6), dy = -r[3] * m.s / 2, co = Math.cos(sudut(m)), si = Math.sin(sudut(m));
+    var dx = sisi * (r[2] * m.s / 2 + t * 0.6), dy = (bawah ? 1 : -1) * r[3] * m.s / 2, co = Math.cos(sudut(m)), si = Math.sin(sudut(m));
     var x = r[0] + r[2] / 2 + m.x + dx * co - dy * si, y = r[1] + r[3] / 2 + m.y + dx * si + dy * co;
     return [Math.max(t, Math.min(cv.dataset.w - t, x)), Math.max(t, Math.min(cv.dataset.h - t, y))];
   }
@@ -885,9 +929,11 @@ function qrisJbKlien() {
   function posHapus() { return tombol(-1); }
   function kena_(p, g, r) { return Math.hypot(p[0] - g[0], p[1] - g[1]) < (r || 24) * skala(); }
   function bisaHapus() { return aktif === 'foto' || (aktif === 'qr' && !!qr); }
-  function diGagang(p) { return !!aktif && !bisaHapus() && kena_(p, tombol(-1)); }
-  function diPensil(p) { return !!aktif && kena_(p, posPensil(), aktif === 'foto' ? 17 : 24); }
-  function diHapus(p) { return bisaHapus() && kena_(p, posHapus(), 17); }
+  function terkunci() { return !!aktif && !!adj(aktif).lock; }
+  function diKunci(p) { return !!aktif && kena_(p, tombol(1, 1), 20); }
+  function diGagang(p) { return !!aktif && !terkunci() && !bisaHapus() && kena_(p, tombol(-1)); }
+  function diPensil(p) { return !!aktif && !terkunci() && kena_(p, posPensil(), aktif === 'foto' ? 17 : 24); }
+  function diHapus(p) { return !terkunci() && bisaHapus() && kena_(p, posHapus(), 17); }
   function hapusFoto() {
     if (aktif === 'qr') {
       qr = null; src = null; aktif = null; ADJ.forEach(function (m) { delete m.qr; });
@@ -952,6 +998,9 @@ function qrisJbKlien() {
       var r = rectOf(aktif), m = adj(aktif), e = posPensil(), g = tombol(-1);
       c.save(); c.setLineDash([6 * k, 4 * k]); c.lineWidth = 1.5 * k; c.strokeStyle = '#22d3ee';
       c.save(); c.translate(r[0] + r[2] / 2 + m.x, r[1] + r[3] / 2 + m.y); c.rotate(sudut(m)); c.strokeRect(-r[2] * m.s / 2, -r[3] * m.s / 2, r[2] * m.s, r[3] * m.s); c.restore();
+      var gk = tombol(1, 1);
+      if (m.lock) { window.alzGembok(c, gk[0], gk[1], 13 * k, true); c.restore(); } else {
+      window.alzGembok(c, gk[0], gk[1], 13 * k, false);
       c.setLineDash([]); c.strokeStyle = '#fff'; c.lineWidth = 2 * k;
       [g, e].forEach(function (p, i) { c.fillStyle = !i && bisaHapus() ? '#e11d48' : '#0891b2'; c.beginPath(); c.arc(p[0], p[1], 13 * k, 0, 7); c.fill(); c.stroke(); });
       c.fillStyle = '#fff';
@@ -965,7 +1014,7 @@ function qrisJbKlien() {
         c.stroke();
       } else { c.beginPath(); c.arc(g[0], g[1], 4 * k, 0, 7); c.fill(); }
       c.translate(e[0], e[1]); c.rotate(Math.PI / 4); c.fillRect(-2.5 * k, -7 * k, 5 * k, 10 * k);
-      c.beginPath(); c.moveTo(-2.5 * k, 4 * k); c.lineTo(2.5 * k, 4 * k); c.lineTo(0, 8 * k); c.fill(); c.restore();
+      c.beginPath(); c.moveTo(-2.5 * k, 4 * k); c.lineTo(2.5 * k, 4 * k); c.lineTo(0, 8 * k); c.fill(); c.restore(); }
     }
   }
   function fields() {
@@ -1094,10 +1143,12 @@ function qrisJbKlien() {
       var k = Math.max(P.min, Math.min(P.min * 15, P.k * z)), f = k / P.k;
       P.x = m[0] - (m[0] - P.x) * f + dx; P.y = m[1] - (m[1] - P.y) * f + dy; P.k = k; lukis(crop);
     });
-    var cv = el('qjcv'), kena = false, pensil = false, hapus = false, titik = null;
+    var cv = el('qjcv'), gembok = false, kena = false, pensil = false, hapus = false, titik = null;
     gesture(cv, function (p, n) {
       titik = p; pensil = n === 1 && diPensil(p); hapus = n === 1 && diHapus(p);
       if (hapus) pensil = false;
+      gembok = n === 1 && diKunci(p);
+      if (gembok) { pensil = hapus = false; ubah = null; kena = true; return; }
       if (hapus) { ubah = null; kena = true; return; }
       if (pensil) { ubah = null; kena = true; return; }
       if (n === 1 && diGagang(p)) { var r = rectOf(aktif), m = adj(aktif), cx = r[0] + r[2] / 2 + m.x, cy = r[1] + r[3] / 2 + m.y; ubah = { x: cx, y: cy, d: Math.hypot(p[0] - cx, p[1] - cy) || 1, s: m.s }; }
@@ -1105,13 +1156,16 @@ function qrisJbKlien() {
       kena = n > 1 || !!ubah || !!hit(p);
       lukis(draw);
     }, function (dx, dy, z, p, da) {
-      if (!aktif || pensil || hapus) return;
+      if (!aktif || pensil || hapus || gembok || terkunci()) return;
       var m = adj(aktif);
       if (ubah) m.s = ubah.s * Math.hypot(p[0] - ubah.x, p[1] - ubah.y) / ubah.d;
       else { if (z === 1 && !da && !kena) return; m.x += dx; m.y += dy; m.s *= z; m.a += da || 0; }
       m.s = Math.max(0.2, Math.min(5, m.s)); lukis(draw);
     }, function (tap, type) {
       if (type !== 'pointerup' || !tap) return;
+      var mk = aktif && adj(aktif), buka = function () { mk.lock = false; lukis(draw); };
+      if (gembok) { el('qjed').style.display = 'none'; if (mk.lock) return window.alzTanya(buka); mk.lock = true; return lukis(draw); }
+      if (mk && mk.lock && kena) return window.alzTanya(buka);
       if (hapus) return hapusFoto();
       if (pensil) return sunting(aktif);
       if (aktif === 'qr' && !qr && kena) return sunting('qr');
@@ -1121,7 +1175,7 @@ function qrisJbKlien() {
     cv.addEventListener('touchstart', function (e) {
       var r = cv.getBoundingClientRect(), k = cv.dataset.w / r.width, t = e.touches[0];
       var p = [(t.clientX - r.left) * k, (t.clientY - r.top) * k];
-      if (e.touches.length > 1 || diGagang(p) || diPensil(p) || diHapus(p) || hit(p)) e.preventDefault();
+      var h = hit(p); if ((e.touches.length > 1 && !terkunci()) || diGagang(p) || diPensil(p) || diHapus(p) || diKunci(p) || (h && !adj(h).lock)) e.preventDefault();
     }, { passive: false });
     el('qjdl').onclick = function () { save(this); };
     el('qjpt').onclick = function () { if (!foto) return toast('Upload foto karakter dulu'); window.alzPotong(foto, function (c) { foto = c; FX = {}; aktif = null; draw(); }); };
