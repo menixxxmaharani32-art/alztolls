@@ -55,7 +55,7 @@ function logoJbKlien() {
     var im = new Image(), u = URL.createObjectURL(file);
     im.onload = function () {
       URL.revokeObjectURL(u);
-      var k = Math.min(1, 900 / Math.max(im.width, im.height));
+      var k = Math.min(1, 1600 / Math.max(im.width, im.height));
       asal = baru(Math.round(im.width * k), Math.round(im.height * k)); asal.getContext('2d').drawImage(im, 0, 0, asal.width, asal.height);
       k = Math.min(1, 600 / Math.max(asal.width, asal.height));
       kecil = baru(Math.round(asal.width * k), Math.round(asal.height * k)); kecil.getContext('2d').drawImage(asal, 0, 0, kecil.width, kecil.height);
@@ -109,9 +109,9 @@ function logoJbKlien() {
   }
   // efek vektor (jalan di Worker): haluskan, gradasi bertingkat lembut, garis tipis, tepi stiker mulus
   function olah(d, w, h) {
-    var n = w * h, s = new Uint8ClampedArray(d), i, j, k, p, q;
+    var n = w * h, sk = Math.max(1, Math.round(Math.max(w, h) / 760)), s = new Uint8ClampedArray(d), i, j, k, p, q;
     for (p = 0; p < 4; p++) {
-      var r = new Uint8ClampedArray(s), langkah = p % 2 ? w : 1;
+      var r = new Uint8ClampedArray(s), langkah = (p % 2 ? w : 1) * sk;
       for (i = 0; i < n; i++) {
         var o = i * 4; if (!d[o + 3]) continue;
         var R = 0, G = 0, B = 0, N = 0;
@@ -128,15 +128,15 @@ function logoJbKlien() {
     for (i = 0; i < n; i++) {
       var l = Y[i], u = l / 36, f = u - Math.floor(u), t = Math.max(0, Math.min(1, (f - .5) * 3 + .5));
       var baru = (Math.floor(u) + t * t * (3 - 2 * t)) * 36;
-      var rata = ((Y[i - 2] || l) + (Y[i + 2] || l) + (Y[i - 2 * w] || l) + (Y[i + 2 * w] || l)) / 4;
+      var rata = ((Y[i - 2 * sk] || l) + (Y[i + 2 * sk] || l) + (Y[i - 2 * sk * w] || l) + (Y[i + 2 * sk * w] || l)) / 4;
       var g = 1 - Math.min(.55, Math.max(0, rata - l - 6) / 30);
       for (k = 0; k < 3; k++) d[i * 4 + k] = (baru + (s[i * 4 + k] - l) * 1.2) * g + 4;
     }
     return d;
   }
   async function vektor(o, m) {
-    var k = Math.min(1, 760 / Math.max(o.width, o.height)), w = Math.round(o.width * k), h = Math.round(o.height * k);
-    var c = baru(w, h), x = c.getContext('2d'); x.drawImage(o, 0, 0, w, h);
+    var k = 1500 / Math.max(o.width, o.height), w = Math.round(o.width * k), h = Math.round(o.height * k);
+    var c = baru(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(o, 0, 0, w, h);
     // topeng dikaburkan lalu dipertegas supaya tepinya tidak bergerigi
     var mk = baru(w, h), mx = mk.getContext('2d'); mx.drawImage(lunak(m, 5), 0, 0, w, h);
     var a = mx.getImageData(0, 0, w, h).data, im = x.getImageData(0, 0, w, h), d = im.data, i;
@@ -170,9 +170,9 @@ function logoJbKlien() {
   var SIMPAN = {};
   function sekali(nama, kunci, buat) { var a = SIMPAN[nama]; if (!a || a.k !== kunci) a = SIMPAN[nama] = { k: kunci, c: buat() }; return a.c; }
   function stiker(warna) {
-    var t = baru(foto.width + 40, foto.height + 40), x = t.getContext('2d'), skala = foto.width / 600;
-    [[14, warna], [6, '#f4efe9']].forEach(function (o) { var s = siluet(foto, o[1]); for (var a = 0; a < 24; a++) x.drawImage(s, 20 + Math.cos(a / 24 * 6.283) * o[0] * skala, 20 + Math.sin(a / 24 * 6.283) * o[0] * skala); });
-    x.drawImage(foto, 20, 20); return t;
+    var skala = foto.width / 600, tp = Math.ceil(16 * skala), t = baru(foto.width + tp * 2, foto.height + tp * 2), x = t.getContext('2d');
+    [[14, warna], [6, '#f4efe9']].forEach(function (o) { var s = siluet(foto, o[1]); for (var a = 0; a < 24; a++) x.drawImage(s, tp + Math.cos(a / 24 * 6.283) * o[0] * skala, tp + Math.sin(a / 24 * 6.283) * o[0] * skala); });
+    x.drawImage(foto, tp, tp); return t;
   }
   function latarFoto(warna) {
     var t = baru(foto.width, foto.height), x = t.getContext('2d'); x.drawImage(foto, 0, 0);
@@ -183,7 +183,8 @@ function logoJbKlien() {
   var MAKS = { nama: ['Nama store', 12], wa: ['Nomor WA', 15], label: ['Label WA', 14], atas: ['Teks atas', 16], bawah: ['Teks bawah', 14] };
   // ciri khas tiap tema: titik, garis kecepatan, kilau, sarang lebah, sinar, asap dan sabetan kuas
   function pola(t) {
-    var cv = baru(W, W), c = cv.getContext('2d'), i, x, y, a;
+    var cv = baru(W * 2, W * 2), c = cv.getContext('2d'), i, x, y, a;
+    c.scale(2, 2);
     c.fillStyle = TEMA[t][1]; c.fillRect(0, 0, W, W);
     c.strokeStyle = c.fillStyle = '#ffffff1c'; c.lineWidth = 3;
     if (t === 0) { c.fillStyle = '#0005'; for (y = 0; y < 640; y += 16) for (x = (y / 16 % 2) * 8; x < W; x += 16) { c.beginPath(); c.arc(x, y, 3.6 * (1 - y / 660), 0, 7); c.fill(); } }
@@ -258,7 +259,7 @@ function logoJbKlien() {
     else if (k === 'foto') {
       if (!foto) return tulis(c, 'Tekan untuk pilih foto', [r[0], r[1] + 260, r[2], 56], '400 # Kanit,sans-serif', '#f4efe9');
       var st = sekali('stiker', foto.id + warna, function () { return stiker(warna); }), z = r[2] / foto.width;
-      c.drawImage(st, r[0] - 20 * z, r[1] - 20 * z, st.width * z, st.height * z);
+      var tp = (st.width - foto.width) / 2; c.drawImage(st, r[0] - tp * z, r[1] - tp * z, st.width * z, st.height * z);
     } else if (k === 'wa') {
       c.fillStyle = '#1b1718e6'; c.fillRect(r[0], r[1], r[2], r[3]); ikonWA(c, r[0] + 18, r[1] + 18);
       tulis(c, teks('label'), [r[0] + 82, r[1] + 8, 260, 36], 'italic 400 # Kanit,sans-serif', '#cfc8c2');
@@ -277,8 +278,10 @@ function logoJbKlien() {
   function gambar() { if (!antri) antri = requestAnimationFrame(function () { antri = 0; draw(); }); }
   function draw() {
     var cv = el('ljcv'); if (!cv) return;
+    cv.dataset.ready = '1';
     var c = cv.getContext('2d'), warna = TEMA[tema][2];
-    c.drawImage(sekali('pola', tema, function () { return pola(tema); }), 0, 0);
+    c.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); c.imageSmoothingQuality = 'high';
+    c.drawImage(sekali('pola', tema, function () { return pola(tema); }), 0, 0, W, W);
     var list = daftar();
     list.forEach(function (k) {
       if (k === 'wa') {
@@ -328,7 +331,7 @@ function logoJbKlien() {
     try {
       var r = await fetch('/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cat: 'lain', f: 'logojb', d: teks('nama') }) }), d = await r.json();
       if (!d.ok) { if (d.limit) limitHit(d.error); else toast(d.error || 'Gagal'); }
-      else { ekspor = true; draw(); gDownload(el('ljcv'), 'logo-jb'); ekspor = false; draw(); okFlash('Berhasil diunduh'); }
+      else { var kv = el('ljcv'); ekspor = true; kv.width = kv.height = W * 2; draw(); gDownload(kv, 'logo-jb'); setTimeout(function () { ekspor = false; kv.width = kv.height = W; draw(); }, 600); okFlash('Berhasil diunduh'); }
     } catch (e) { toast('Koneksi bermasalah, coba lagi'); }
     b.disabled = false;
   }
